@@ -1,0 +1,27 @@
+{
+  "version": "2026-02-17",
+  "purpose": "Task-router index for loading only essential instruction files per task lane.",
+  "always_load": [
+    ".agent/instructions/PROJECT-meta.json",
+    ".agent/instructions/TASK_EXECUTION_FLOW.md"
+  ],
+  "task_routes": {
+    "add_feature": [
+      ".agent/instructions/new-feature-protocol.json",
+      ".agent/instructions/new-feature-protocol-flow.md",
+      ".agent/instructions/automated_tests_rule.json"
+    ],
+    "debug": [
+      ".agent/instructions/debug-protocol.json",
+      ".agent/instructions/automated_tests_rule.json"
+    ],
+    "doubt": [
+      ".agent/instructions/doubt-protocol.json"
+    ]
+  },
+  "reference_docs": {
+    "task_flow": ".agent/instructions/TASK_EXECUTION_FLOW.md",
+    "ux": ".agent/instructions/ux-principles.json",
+    "history": ".agent/instructions/change-history.json"
+  }
+}

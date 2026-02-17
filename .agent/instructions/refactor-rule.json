@@ -1,0 +1,115 @@
+{
+  "principles": [
+    "Prefer small, local refactors over large architectural changes",
+    "Change one thing at a time: separate refactor-only commits from behavioural changes",
+    "Preserve external behaviour: every refactor must include invariants or tests proving equivalence",
+    "Use semantic tools or IDE refactorings when available to reduce human or AI errors",
+    "Limit AI write scope: one region per implement task unless explicit partitioning is defined",
+    "Document every refactor with scope, intent, preserved invariants, and rollback notes",
+    "Avoid overlapping edits by enforcing region-level ownership",
+    "Require explicit approval for high-risk or cross-cutting changes",
+    "Prefer modularisation and dependency direction cleanup over cosmetic refactors",
+    "Improve or add tests before performing medium or high-risk refactors",
+    "Reject hallucinated external dependencies or unverifiable implementation patterns"
+  ],
+  "operational_limits": {
+    "default_parallel_regions": 4,
+    "max_parallel_regions": 8,
+    "max_contributors_per_region": 1,
+    "human_approval_required_when": [
+      "risk_level == high",
+      "cross_cutting_change == true"
+    ]
+  },
+  "automated_risk_scoring": {
+    "intent": "Rank spaghetti regions by impact and refactor risk using deterministic heuristics.",
+    "scoring_range": "0â€“100 (higher = higher priority and/or risk)",
+    "evaluation_unit": "region (file, module, or tightly coupled function group)",
+    "signals": {
+      "cyclomatic_complexity": {
+        "description": "Average cyclomatic complexity across region",
+        "scale": "linear",
+        "weight": 0.18
+      },
+      "fan_in_out": {
+        "description": "Number of incoming + outgoing dependencies",
+        "scale": "logarithmic",
+        "weight": 0.15
+      },
+      "change_frequency": {
+        "description": "Git churn: commits touching region over last N months",
+        "scale": "logarithmic",
+        "weight": 0.14
+      },
+      "responsibility_mixing": {
+        "description": "Count of distinct responsibilities detected (IO, domain logic, orchestration, formatting, etc.)",
+        "scale": "linear",
+        "weight": 0.13
+      },
+      "duplication_density": {
+        "description": "Percentage of duplicated or near-duplicated logic in region",
+        "scale": "linear",
+        "weight": 0.1
+      },
+      "test_coverage_gap": {
+        "description": "1 - (covered lines / executable lines)",
+        "scale": "linear",
+        "weight": 0.12
+      },
+      "cross_module_coupling": {
+        "description": "Violations of dependency direction or layer boundaries",
+        "scale": "binary_or_linear",
+        "weight": 0.1
+      },
+      "runtime_criticality": {
+        "description": "Whether region runs in hot paths, startup, or production-critical flows",
+        "scale": "binary",
+        "weight": 0.08
+      }
+    },
+    "normalization": {
+      "method": "min_max",
+      "per_signal": true,
+      "range": [
+        0,
+        1
+      ],
+      "notes": "Normalize each signal across all candidate regions before weighting."
+    },
+    "formula": {
+      "description": "Weighted sum of normalized signals",
+      "expression": "risk_score = Î£(normalized_signal_i Ã— weight_i) Ã— 100"
+    },
+    "derived_labels": {
+      "risk_level": {
+        "low": "risk_score < 35",
+        "medium": "risk_score >= 35 AND risk_score < 65",
+        "high": "risk_score >= 65"
+      },
+      "recommended_action": {
+        "low": "Safe to refactor with minimal ceremony",
+        "medium": "Require explicit invariants and validation tasks",
+        "high": "Require human approval, expanded tests, and incremental commits"
+      }
+    },
+    "selection_policy": {
+      "primary_sort": "risk_score DESC",
+      "secondary_sort": "change_frequency DESC",
+      "tertiary_sort": "fan_in_out DESC",
+      "max_regions_selected": 8,
+      "min_regions_selected": 4,
+      "exclusion_rules": [
+        "generated_code == true",
+        "third_party_vendor_code == true",
+        "region_owned_by_active_task == true"
+      ]
+    }
+  },
+  "execution_safeguards": {
+    "one_region_per_implement_task": true,
+    "require_invariants_before_implement": true,
+    "require_validation_task": true,
+    "rollback_plan_required": true,
+    "forbid_large_scale_rewrites": true
+  }
+}

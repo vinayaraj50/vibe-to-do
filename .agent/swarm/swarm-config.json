@@ -1,0 +1,100 @@
+{
+  "version": "2026-02-15",
+  "mode": "collaborative_swarm",
+  "protocol_document": "BETA/.agent/workflows/swarm.md",
+  "protocol_alias_document": "BETA/.agent/workflows/swarm.md",
+  "primary_task_source": "vibe_todos",
+  "fallback_task_source": "swarm_queue_then_beads",
+  "fallback_task_source_order": [
+    "swarm_queue",
+    "beads"
+  ],
+  "split_rule": "split only when estimate_minutes > 1 and parallel_contribution_reduces_time",
+  "routing_step": "mandatory_after_claim_before_setup",
+  "task_protocol_routing": {
+    "route_order": [
+      "debug_if_task_lane_debug",
+      "automated_tests_if_full_rules_or_test_execution_request",
+      "new_feature_if_task_lane_add_feature",
+      "others_fallback_no_hallucination"
+    ],
+    "routes": {
+      "debug": {
+        "instruction_file": "BETA/.agent/instructions/debug-protocol.json",
+        "branch_prefix": "fix"
+      },
+      "new_feature": {
+        "instruction_file": "BETA/.agent/instructions/new-feature-protocol.json",
+        "flow_file": "BETA/.agent/instructions/new-feature-protocol-flow.md",
+        "branch_prefix": "feat"
+      },
+      "automated_tests": {
+        "instruction_file": "BETA/.agent/instructions/automated_tests_rule.json",
+        "full_run_trigger_examples": [
+          "run all rules",
+          "full automated tests",
+          "full suite"
+        ],
+        "branch_prefix": "test"
+      },
+      "others": {
+        "instruction_rule": "deterministic_minimum_path_no_hallucination",
+        "branch_prefix": "task"
+      }
+    }
+  },
+  "preferred_capability_assignment": {
+    "interactive_ui_browser_console_tasks": {
+      "required_capabilities": [
+        "browser_runtime"
+      ],
+      "match_keywords": [
+        "ui",
+        "ux",
+        "browser",
+        "console",
+        "dom",
+        "render",
+        "layout",
+        "visual",
+        "playwright",
+        "click",
+        "viewport"
+      ],
+      "rule": "agents without required capabilities should skip these tasks and claim the next compatible pending task"
+    }
+  },
+  "capability_registry": {
+    "file": "BETA/.agent/swarm/agent-capabilities.json",
+    "default_ttl_seconds": 900
+  },
+  "operational_commands": {
+    "check_vibe_tasks": "npm run vibe:check -- --agent <agent-id>",
+    "claim_next_vibe_task": "npm run vibe:claim-next -- --agent <agent-id> (auto-fallback to swarm-queue)",
+    "agent_presence": "node scripts/vibe-task-ops.js agent-presence --agent <agent-id> --status online --capabilities \"<csv>\"",
+    "mark_vibe_task_review": "npm run vibe:mark-review -- --task <task-id> --agent <agent-id> --summary \"<evidence summary>\""
+  },
+  "one_by_one_execution_rule": "each AI should hold at most one in_progress vibe task at a time; after mark-review, claim next pending task",
+  "no_job_steal_rule": "do not reassign a subtask if another AI is in_progress on it",
+  "cross_ai_outcome_reuse": {
+    "before_new_subtask": "read prior outcomes from queue reports, aiThread, and swarm_messages",
+    "share_required_when": "finding can change another AI's test/implementation decisions",
+    "share_channels": [
+      "vibe_todos.aiThread",
+      "swarm_messages"
+    ]
+  },
+  "human_gate": {
+    "ai_max_status": "review",
+    "human_final_status": "completed"
+  },
+  "task_sources": [
+    "vibe_todos"
+  ],
+  "communication": {
+    "intel_file": "BETA/.agent/swarm/swarm-intel.json",
+    "queue_file": "BETA/.agent/swarm/swarm-queue.json",
+    "handoff_template": "BETA/.agent/swarm/handoff-template.md",
+    "report_template": "BETA/.agent/swarm/report-template.md"
+  }
+}

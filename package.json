@@ -1,0 +1,22 @@
+{
+  "name": "vibe-swarm-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline Vibe-To-Do + multi-AI swarm coordination kit for any repository.",
+  "scripts": {
+    "vibe:check": "node scripts/vibe-task-ops.js check",
+    "vibe:claim-next": "node scripts/vibe-task-ops.js claim-next",
+    "vibe:presence": "node scripts/vibe-task-ops.js agent-presence",
+    "vibe:feature-precheck": "node scripts/vibe-task-ops.js feature-precheck",
+    "vibe:plan-review-request": "node scripts/vibe-task-ops.js plan-review-request",
+    "vibe:plan-review-submit": "node scripts/vibe-task-ops.js plan-review-submit",
+    "vibe:plan-review-accept": "node scripts/vibe-task-ops.js plan-review-accept",
+    "vibe:runtime-verify": "node scripts/vibe-task-ops.js runtime-verify",
+    "vibe:peer-confirm": "node scripts/vibe-task-ops.js peer-confirm",
+    "vibe:mark-review": "node scripts/vibe-task-ops.js mark-review",
+    "vibe:comment": "node scripts/vibe-task-ops.js comment",
+    "vibe:serve": "node scripts/vibe-task-ops.js serve",
+    "vibe:install": "node scripts/install-into-project.js"
+  }
+}

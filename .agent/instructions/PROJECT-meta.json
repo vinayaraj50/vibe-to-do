@@ -1,0 +1,20 @@
+{
+  "project_identity": {
+    "name": "PROJECT_NAME",
+    "mission": "Describe your project mission in one line.",
+    "owners": [
+      "repo-maintainers"
+    ]
+  },
+  "swarm_governance": {
+    "ai_completion_limit": "AI can move tasks only to review/for_review. Human is final gate for completed.",
+    "plan_review_gate": "debug/new_feature/automated_tests routes require plan-review-request -> plan-review-submit -> plan-review-accept before review handoff.",
+    "runtime_verification_rule": "For runtime-required tasks, runtime evidence must include URL + ARTIFACT + runtime context."
+  },
+  "source_of_truth_files": [
+    ".agent/instructions/PROJECT-meta.json",
+    ".agent/workflows/swarm.md",
+    "vibe-tasks.json",
+    ".agent/swarm/swarm-queue.json"
+  ]
+}

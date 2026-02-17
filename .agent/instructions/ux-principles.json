@@ -1,0 +1,12 @@
+{
+  "auth": "Silent sign-in on boot if session exists; guests see hero with guided tour; Drive consent prompts only when safe.",
+  "lessons_home": "Two tabs (My Lessons, Lessons) with sticky filter summary for public tab; search supports numeric prefixes (e.g., \"12.\").",
+  "empty_states": "My Lessons shows welcome with CTA to create/import; public tab shows reset/request feedback options.",
+  "integrity_states": "Session Paused card when Drive verification fails; Verifying card during checks; Drive Sync card when persistence missing.",
+  "review_ui": "Start screen always shown; modes: full/resume/difficult; shows progress, streaks, mastery feedback; Summary screen must show marks/review type/tough count/next review rationale.",
+  "accessibility": "Neumorphic base with flat modal for add lesson; keyboard-less interactions supported; images sanitized; toasts/notifications via UIContext.",
+  "performance_expectations": [
+    "listLessons throttled; filter sync debounced 2s to Firestore",
+    "Version change triggers storage purge except theme/sounds"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "version": "2026-02-17",
+  "updatedAt": "2026-02-17T02:52:38.089Z",
+  "agents": {
+    "codex": {
+      "capabilities": [
+        "task_execution",
+        "code_edit",
+        "analysis"
+      ],
+      "online": true,
+      "ttlSeconds": 900,
+      "joinedAt": "2026-02-17T02:28:46.483Z",
+      "lastSeenAt": "2026-02-17T02:52:38.089Z",
+      "updatedAt": "2026-02-17T02:52:38.089Z"
+    }
+  }
+}

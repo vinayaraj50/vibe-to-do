@@ -1,0 +1,24 @@
+{
+  "todo_list_reference": "Use todo-dashboard.html for interactive Keep-style management",
+  "ai_behavior_rules": {
+    "governance": [
+      "PROJECT-meta.json is the single source of truth; no feature/bugfix/refactor unless listed in pending sections and confirmed.",
+      "Ask for explicit admin confirmation before altering pending_changes or pending_bugfixes items."
+    ],
+    "development_safety": [
+      "Preserve Drive encryption model (split content/progress, KDF with master secret); never store tokens locally.",
+      "Route coin/entitlement mutations through Cloud Functions, not client-side hacks.",
+      "Do not loosen Drive scopes or remove integrity gates.",
+      "Respect refactor guardrails: characterize with tests, keep PR <400 LOC, avoid new cycles."
+    ],
+    "when_to_ask_for_clarification": [
+      "If requested change touches Drive token handling, master secret policy, or entitlement ledger.",
+      "If a feature impacts both admin and client flows (catalog structure, storage paths).",
+      "If instructions conflict with this JSON or introduce new feature ideas."
+    ],
+    "testing_expectations": [
+      "Run vitest suites (unit/policy/regression) and relevant Playwright smoke for web when changing logic.",
+      "For admin, run vitest; for Android wrapper, rebuild bubblewrap if manifest changes."
+    ]
+  }
+}

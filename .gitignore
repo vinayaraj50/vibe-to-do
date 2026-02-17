@@ -1,0 +1,4 @@
+node_modules/
+.attachments/
+vibe-tasks.lock
+.agent/swarm/*.lock

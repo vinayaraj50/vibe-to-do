@@ -1,0 +1,248 @@
+{
+  "ultimate_goal": "If automated tests pass, the app should behave correctly in real-life conditions.",
+  "success_gate": {
+    "definition": "No known Sev1/Sev2 regression in critical flows with real-runtime evidence.",
+    "required_signals": [
+      "Critical-path tests passed",
+      "No unresolved high-severity failures",
+      "Real-runtime or staging-like evidence attached for claimed PASS"
+    ]
+  },
+  "principles": [
+    "Real-environment evidence is preferred; emulator-only evidence is non-authoritative for final PASS.",
+    "Fix root causes at data, state, or lifecycle level.",
+    "Do not suppress, mute, or bypass failing paths.",
+    "Execution must be incremental, parallel, and resumable.",
+    "Planning should accelerate execution, not block it.",
+    "Test logic must match contracts and documentation."
+  ],
+  "proven_oss_baseline_gate": {
+    "mandatory_for": [
+      "new automated test creation",
+      "test refactor for failing behavior",
+      "bugfix derived from automated test failures"
+    ],
+    "steps": [
+      "Find top 5 popular, active, well-maintained open-source projects (2026) with comparable feature/test behavior.",
+      "Read relevant source code and test code from those projects.",
+      "Compare local behavior/tests with upstream patterns and decide if deviations are intentional.",
+      "If deviation appears intentional, refine search terms and repeat until references are truly comparable.",
+      "If deviation is not intentional and upstream test/logic can be reused, adopt near-verbatim with only integration adjustments."
+    ],
+    "evidence_required": [
+      "top5_project_links",
+      "source_and_test_file_paths",
+      "intentional_change_verdict",
+      "selected_pattern_reason"
+    ]
+  },
+  "environment_ladder": [
+    "local_real_runtime",
+    "real_browser_or_device",
+    "staging_like_environment",
+    "emulator_or_mock (validation only)"
+  ],
+  "execution_modes": {
+    "quick": {
+      "intent": "Fast confidence during active implementation.",
+      "time_budget_minutes": 10,
+      "minimum_scope": [
+        "Changed-module tests",
+        "One critical user-flow smoke check"
+      ]
+    },
+    "pr": {
+      "intent": "Merge confidence with risk-based breadth.",
+      "time_budget_minutes": 30,
+      "minimum_scope": [
+        "All affected boundaries",
+        "Policy/regression slices for impacted areas",
+        "At least one real-runtime or staging-like proof for critical flows"
+      ]
+    },
+    "full": {
+      "intent": "Full-system confidence run requested by human (all rules/full suite).",
+      "time_budget_minutes": 90,
+      "minimum_scope": [
+        "All independent runtime boundaries",
+        "Cross-app and backend-function test boundaries",
+        "Real-browser/device smoke set for critical flows"
+      ]
+    }
+  },
+  "task_model": {
+    "tasks_are_provisional": true,
+    "tasks_may_be_superseded": true,
+    "multiple_ais_may_plan": true,
+    "planner_ai_is_contributor": true,
+    "one_ai_per_batch_execution": true,
+    "all_available_ais_may_execute_in_parallel": true
+  },
+  "execution_safety_rules": {
+    "firestore_writes": "forbidden",
+    "backend_modifications_during_test_run": "forbidden",
+    "test_skipping": "forbidden",
+    "weakening_assertions": "forbidden",
+    "disabling_code_paths": "forbidden"
+  },
+  "automated_risk_scoring": {
+    "intent": "Prioritize test execution and debugging by real-world risk.",
+    "signals": {
+      "runtime_criticality": 0.25,
+      "change_frequency": 0.2,
+      "test_flakiness_history": 0.2,
+      "coverage_gap": 0.15,
+      "environment_sensitivity": 0.2
+    },
+    "formula": "risk_score = sum(normalized_signal * weight) * 100",
+    "risk_levels": {
+      "low": "< 35",
+      "medium": "35-64",
+      "high": ">= 65"
+    }
+  },
+  "full_automated_run_swarm_protocol": {
+    "trigger": [
+      "Human task text includes 'run all rules', 'full automated tests', or equivalent full-suite intent."
+    ],
+    "planner_ai_contract": [
+      "Planner must create execution map first and also claim one executable workstream.",
+      "Planner must not be planning-only; it must contribute runtime output.",
+      "Planner keeps the parent task synchronized and enforces completion gate."
+    ],
+    "required_parallel_workstreams": [
+      "frontend_vitest_boundary",
+      "admin_vitest_boundary",
+      "backend_functions_boundary",
+      "real_browser_or_device_smoke",
+      "evidence_synthesis_and_gate"
+    ],
+    "required_capability_by_workstream": {
+      "real_browser_or_device_smoke": "browser_runtime",
+      "ui_console_reproduction": "browser_runtime"
+    },
+    "assignment_rules": [
+      "Before claiming new work, read existing swarm outcomes (swarm queue reports, aiThread, and shared swarm messages) to avoid duplicate runs.",
+      "Use swarm queue; each available AI claims one open unassigned workstream.",
+      "If idle and open work exists, claim next compatible workstream immediately.",
+      "If workstream requires browser/UI/console live interaction, require `browser_runtime` capability and keep non-capable AIs on standby/compatible work.",
+      "Do not duplicate an in-progress workstream unless explicitly marked retry."
+    ],
+    "handoff_contract": [
+      "commands_executed",
+      "environment_used",
+      "pass_fail_summary",
+      "failing_test_ids_or_logs",
+      "artifact_paths",
+      "next_recommended_action",
+      "shareable_findings_for_other_workstreams"
+    ],
+    "communication_mandate": [
+      "If an outcome can change another AI's test selection, prioritization, or environment choice, it must be posted to swarm chat immediately.",
+      "Contributing AI must publish high-value findings in task aiThread and/or swarm messages before taking the next subtask.",
+      "Silently holding cross-useful findings is a protocol violation."
+    ],
+    "completion_gate": [
+      "All required workstreams reported.",
+      "No unresolved Sev1/Sev2 failures.",
+      "Evidence synthesis completed.",
+      "Task moved only to review by AI."
+    ]
+  },
+  "cross_ai_outcome_reuse_rule": {
+    "mandatory": true,
+    "before_new_test_batch": [
+      "Read latest outcomes from other AIs.",
+      "Re-evaluate whether the planned test batch is still needed or should be replaced by a higher-value batch."
+    ],
+    "share_when": [
+      "A failing test reveals shared root cause likely to affect other boundaries.",
+      "A pass/fail outcome eliminates a planned batch from another AI.",
+      "A setup/environment issue can save another AI rerun time.",
+      "A new risk signal changes boundary priority."
+    ],
+    "share_channels": [
+      "vibe_todos.aiThread",
+      "swarm_messages (if enabled)"
+    ],
+    "required_share_payload": [
+      "finding_summary",
+      "impacted_workstreams",
+      "evidence_reference",
+      "recommended_action_for_other_ais"
+    ]
+  },
+  "artifact_policy": {
+    "required_for_quick": [
+      "pass_fail_summary",
+      "failing_test_log_if_any"
+    ],
+    "required_for_pr": [
+      "pass_fail_summary",
+      "environment_matrix.md",
+      "regression_tests.md"
+    ],
+    "required_for_full": [
+      "test_inventory.md",
+      "environment_matrix.md",
+      "execution_plan.md",
+      "regression_tests.md",
+      "bug_reason_ledger.md",
+      "artifacts.zip"
+    ],
+    "optional_when_not_needed": [
+      "root_cause.md",
+      "fix.patch",
+      "repro.sh"
+    ]
+  },
+  "flaky_test_policy": {
+    "max_auto_retries_per_test": 2,
+    "quarantine_condition": "A test that fails intermittently across 3 independent reruns with no deterministic root cause.",
+    "pass_claim_rule": "Do not claim stable PASS if unresolved flaky failures remain in critical paths."
+  },
+  "bug_hotspot_protocol": "While selecting regions to tackle, read bug_reason_ledger.md and prioritize modules/functions with repeated or severe entries.",
+  "bug_ledger_policy": "All bugs found during automated test runs must be recorded in bug_reason_ledger.md using cause-centric grouping.",
+  "parallel_task_splitting_rules": {
+    "intent": "Prevent inefficient micro-splitting while maximizing true parallel throughput.",
+    "when_splitting_is_forbidden": [
+      "Runner already parallelizes internally (for example Vitest threads/forks); do not split by individual test file.",
+      "Each split repeats the same heavy setup overhead.",
+      "Coordination overhead exceeds expected time saved.",
+      "Suite has fewer than 10 files."
+    ],
+    "when_splitting_is_allowed": [
+      "Across independent runtime boundaries.",
+      "Across independent apps/projects.",
+      "Large suites where internal parallelism is unavailable or insufficient."
+    ],
+    "minimum_batch_size": "Do not create a batch with fewer than 5 files unless it is the last remaining batch.",
+    "recommended_split_strategy": {
+      "ideal_agents": "2-5 agents maximum for a single full run unless more boundaries exist.",
+      "split_by": "independent_runtime_boundary",
+      "never_split_by": "individual_test_file or describe_block"
+    }
+  },
+  "test_creation_efficiency_rules": {
+    "intent": "Prevent test-file sprawl and preserve maintainability.",
+    "prefer_modify_over_create_when": [
+      "Same system under test as existing file.",
+      "More than 50% mock overlap.",
+      "Fewer than 5 additional test cases."
+    ],
+    "create_new_file_when": [
+      "Fundamentally different mock strategy.",
+      "Different test environment required (for example node vs jsdom).",
+      "Global timer mode conflicts.",
+      "Existing file exceeds 400 lines."
+    ],
+    "naming_convention": "One file per module where practical: <module>.test.js with grouped describe blocks."
+  },
+  "stop_conditions": [
+    "STOP: REAL_ENVIRONMENT_UNAVAILABLE",
+    "STOP: EMULATOR_ONLY_EVIDENCE_FOR_FINAL_PASS",
+    "STOP: INSUFFICIENT_TELEMETRY",
+    "STOP: VALIDATION_ENVIRONMENT_REQUIRED",
+    "STOP: PRODUCTION_SECRETS_REQUIRED"
+  ]
+}

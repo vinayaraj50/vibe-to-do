@@ -1,0 +1,2883 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vibe Swarm | Vibe-To-Do</title>
+  <style>
+    :root {
+      /* Warm Palette Inspiration - Vibe-To-Do Identity */
+      --h: 350;
+      --s: 100%;
+      --bg: hsl(var(--h), 40%, 98%);
+      --sidebar-bg: #fff;
+      --panel: hsla(0, 0%, 100%, 0.9);
+      --text: #2c2c2c;
+      --muted: #8e8e93;
+      --line: rgba(0, 0, 0, 0.04);
+      --accent: hsl(350, 80%, 60%);
+      --accent-soft: hsla(350, 80%, 60%, 0.04);
+      --ok: #34c759;
+      --warn: #ff9500;
+      --danger: #ff3b30;
+      --radius: 18px;
+      --font: 500 15px/1.6 "Inter", -apple-system, system-ui, sans-serif;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: var(--font);
+    }
+
+    .app-root {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Main Content Area */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 40px;
+      gap: 24px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* Utility Bar (was Sidebar components) */
+    .utility-bar {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .utility-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 600;
+      font-size: 13px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+
+    .utility-item:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .utility-item.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-row h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .search-input {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 14px;
+      width: 200px;
+      outline: none;
+    }
+
+    .sort-select {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 15l5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 32px;
+    }
+
+    .sort-select:hover {
+      border-color: var(--muted);
+    }
+
+    .sort-select {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font: inherit;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+      min-width: 120px;
+    }
+
+    .sort-select:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Views Split */
+    .split-container {
+      flex: 1;
+      display: flex;
+      gap: 24px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .tasks-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      overflow-y: auto;
+      padding-right: 12px;
+    }
+
+    .swarm-view {
+      width: 400px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    /* Task Row Style */
+    .task-row {
+      background: #fff;
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 32px 1fr 120px 80px 32px;
+      align-items: start;
+      gap: 16px;
+      transition: all 0.2s;
+      cursor: pointer;
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .task-row::before,
+    .task-row::after {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      width: 132px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fff;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .task-row::before {
+      content: "Delete";
+      left: 1px;
+      justify-content: flex-start;
+      padding-left: 18px;
+      background: linear-gradient(90deg, #d92c3a 0%, rgba(217, 44, 58, 0) 100%);
+    }
+
+    .task-row::after {
+      content: "Complete";
+      right: 1px;
+      justify-content: flex-end;
+      padding-right: 18px;
+      background: linear-gradient(270deg, #2f9d57 0%, rgba(47, 157, 87, 0) 100%);
+    }
+
+    .task-row.swiping {
+      transition: none;
+    }
+
+    .task-row.swipe-left-ready::before {
+      opacity: 1;
+    }
+
+    .task-row.swipe-right-ready::after {
+      opacity: 1;
+    }
+
+    .task-row.for-review {
+      border-color: var(--warn);
+      background: hsla(38, 100%, 50%, 0.02);
+    }
+
+    .task-row:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+    }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--line);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      transition: all 0.2s;
+    }
+
+    .task-row.selected .checkbox {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .task-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      overflow: visible;
+    }
+
+    .task-text-preview {
+      font-size: 15px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .task-row.expanded .task-text-preview {
+      display: block;
+      -webkit-line-clamp: initial;
+      line-clamp: initial;
+      -webkit-box-orient: initial;
+      overflow: visible;
+    }
+
+    .task-note {
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 8px;
+      padding-left: 8px;
+      border-left: 2px solid var(--warn);
+      color: var(--warn);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .task-note.admin-note {
+      border-left-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .task-thumbnails {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .task-thumbnail-wrap,
+    .composer-thumbnail-wrap {
+      position: relative;
+      width: fit-content;
+      overflow: visible;
+    }
+
+    .task-thumbnail {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .thumb-remove {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 999px;
+      background: rgba(44, 44, 44, 0.9);
+      color: #fff;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      z-index: 2;
+    }
+
+    /* Undo Banner */
+    .undo-banner {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 1000;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from {
+        transform: translate(-50%, 100%);
+        opacity: 0;
+      }
+
+      to {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+    }
+
+    .undo-btn {
+      color: var(--accent);
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .task-status-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: capitalize;
+      padding: 4px 12px;
+      border-radius: 20px;
+      text-align: center;
+      width: fit-content;
+    }
+
+    .task-status-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .task-power-toggle {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      background: #f3fff6;
+      color: #1f8f4b;
+    }
+
+    .task-power-toggle.off {
+      background: #f5f5f5;
+      color: #7a7a7a;
+      border-color: #dedede;
+    }
+
+    .task-power-toggle:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tag-open {
+      background: #f0f0f0;
+      color: #666;
+    }
+
+    .tag-review {
+      background: #fff5e6;
+      color: #ff9500;
+    }
+
+    .tag-completed {
+      background: #eafff0;
+      color: #34c759;
+    }
+
+    .tag-suspended {
+      background: #f1f2f4;
+      color: #7b7f87;
+    }
+
+    .time-remaining {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .menu-btn {
+      color: var(--muted);
+      font-size: 20px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .task-menu-panel {
+      position: absolute;
+      top: 44px;
+      right: 12px;
+      z-index: 420;
+      min-width: 180px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .task-menu-panel.open {
+      display: flex;
+    }
+
+    .task-row.menu-open {
+      z-index: 460;
+      overflow: visible;
+    }
+
+    .task-row.menu-open .task-menu-panel {
+      z-index: 520;
+    }
+
+    .task-menu-action {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      text-align: left;
+      font: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+
+    .task-menu-action:hover {
+      background: var(--accent-soft);
+      border-color: var(--line);
+    }
+
+    .task-menu-action.danger {
+      color: var(--danger);
+    }
+
+    .task-editor {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .task-edit-input {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .task-edit-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .task-edit-btn {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .task-edit-btn.save {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-start;
+      margin-top: 2px;
+    }
+
+    .task-power-toggle {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .task-power-toggle.on {
+      border-color: var(--ok);
+      color: var(--ok);
+      background: rgba(52, 199, 89, 0.08);
+    }
+
+    .task-power-toggle.off {
+      border-color: var(--warn);
+      color: var(--warn);
+      background: rgba(255, 149, 0, 0.1);
+    }
+
+    .task-power-toggle:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Composer */
+    .composer {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 8px;
+    }
+
+    .composer textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      font: inherit;
+      font-size: 16px;
+      min-height: 24px;
+    }
+
+    .composer-thumbnails {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .composer-thumbnail {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+
+    .composer-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Primary Button */
+    .btn-add {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 24px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter 0.2s;
+    }
+
+    .btn-add:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-clear-ai {
+      background: #fff3f2;
+      color: #b2271b;
+      border: 1px solid #ffd5cf;
+    }
+
+    .btn-clear-ai:hover {
+      filter: none;
+      background: #ffe8e4;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.05);
+      border-radius: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 100px 0;
+      color: var(--muted);
+    }
+
+    .resizer {
+      width: 1px;
+      background: var(--line);
+      cursor: col-resize;
+      transition: background 0.2s, width 0.2s;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .resizer:hover {
+      background: var(--accent);
+      width: 2px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Task Thumbnails */
+    .task-thumbnails {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .task-thumbnail {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .task-thumbnail:hover {
+      transform: scale(1.05);
+      border-color: var(--accent);
+    }
+
+    /* Image Overlay */
+    .img-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 3000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .img-overlay img {
+      max-width: 90vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 22px;
+      right: 26px;
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 10px 14px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+      z-index: 1200;
+      font-size: 13px;
+      font-weight: 600;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .review-revoke-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2800;
+      background: rgba(12, 16, 20, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .review-revoke-modal {
+      width: min(520px, 100%);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.2);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .review-revoke-modal h3 {
+      font-size: 16px;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .review-revoke-modal p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .review-revoke-modal textarea {
+      width: 100%;
+      min-height: 96px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .review-revoke-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .review-revoke-btn {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+
+    .review-revoke-btn.primary {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app-root">
+    <main class="main-content">
+      <div class="utility-bar">
+        <div class="logo" onclick="window.location.reload()"
+          style="margin-right: 20px; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--accent); cursor: pointer;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path
+              d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+          </svg>
+          <span>Vibe-To-Do</span>
+        </div>
+        <div class="utility-item active" id="tabActive" onclick="switchView('active')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Active
+        </div>
+        <div class="utility-item" id="tabCompleted" onclick="switchView('completed')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          Completed
+        </div>
+        <div style="flex: 1;"></div>
+        <div class="utility-item" id="restoreBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Import
+        </div>
+        <div class="utility-item" id="backupBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round" style="margin-right: 2px;">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Export
+        </div>
+        <div class="badge" id="saveBadge">● Loading</div>
+      </div>
+
+      <div class="header-row">
+        <h1 id="viewTitle">Active Tasks</h1>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <button class="btn-add" id="deleteSelectedBtn"
+            style="display:none; background: var(--danger); padding: 8px 16px; font-size: 13px;">Delete
+            Selected</button>
+          <select id="sortSelect" class="sort-select">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="alphabetical">A-Z</option>
+            <option value="status">Status Priority</option>
+            <option value="status_newest">Status + Newest</option>
+          </select>
+          <input type="text" id="searchInput" class="search-input" placeholder="Search tasks...">
+        </div>
+      </div>
+
+      <div class="split-container" id="splitContainer">
+        <div class="tasks-view" id="activePane">
+          <div class="composer">
+            <textarea id="mainInput" placeholder="Write a new task..." rows="1"></textarea>
+            <div class="composer-thumbnails" id="composerThumbs"></div>
+            <div class="composer-footer">
+              <div class="toggle-wrap" id="newTaskToggleWrap">
+                <div class="toggle active" id="newTaskToggle">
+                  <div class="knob"></div>
+                </div>
+                <span>Creator Active</span>
+              </div>
+              <div class="composer-actions">
+                <button class="btn-add btn-clear-ai" id="clearAiSwarmBtn" type="button">Clear AI Tasks</button>
+                <button class="btn-add" id="addBtn">Add Task</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="list" id="activeList"></div>
+          <div class="empty-state" id="emptyState" style="display:none;">All clear. Enjoy your day.</div>
+        </div>
+
+        <div class="tasks-view" id="completedPane" style="display:none;">
+          <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <p style="font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase;">History</p>
+            <button class="link-btn danger" id="clearDoneBtn">Clear All</button>
+          </div>
+          <div class="list" id="doneList"></div>
+        </div>
+
+        <div class="resizer" id="resizer"></div>
+
+        <aside class="swarm-view">
+          <div style="display:flex; justify-content: space-between; align-items: center;">
+            <h2 style="font-size: 14px; font-weight: 700;">Swarm Feed</h2>
+            <span class="status-pill for_review" id="swarmStatusBadge">Active</span>
+          </div>
+          <div id="swarmFeed" style="overflow-y: auto; flex: 1;">
+            <div class="empty">Watching signals...</div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <input type="file" id="restoreFileInput" style="display:none;" accept=".json" />
+
+  <script src="./shared/vibe-todo-core/browser-global.js"></script>
+  <script>
+    (function () {
+      const core = window.VibeTodoCore;
+      const TASK_SYNC_URLS = ['http://127.0.0.1:3001/tasks', 'http://localhost:3001/tasks'];
+      const UPLOAD_SYNC_URLS = ['http://127.0.0.1:3001/upload', 'http://localhost:3001/upload'];
+      const SWARM_SYNC_URLS = ['http://127.0.0.1:3001/swarm', 'http://localhost:3001/swarm'];
+      const LOCAL_KEYS = ['vibe_todo_cache', 'vibe-swarm-v1'];
+      const BROWSER_HINT_PATTERN = /\b(ui|ux|browser|console|dom|render|layout|visual|playwright|real\s*ui|click|viewport)\b/i;
+      const SWIPE_TRIGGER_PX = 88;
+      const SWIPE_CANCEL_VERTICAL_PX = 42;
+      const SWIPE_MAX_TRANSLATE_PX = 128;
+
+      const state = {
+        tasks: [],
+        selected: new Set(),
+        syncOnline: false,
+        syncWriteInFlight: false,
+        pendingPersist: false,
+        pendingPermanentDelete: false,
+        swarmOnline: false,
+        swarmQueueDoc: { tasks: [] },
+        newTaskEnabled: true,
+        expanded: new Set(),
+        openMenuTaskId: null,
+        editingTaskId: null,
+        editDraft: '',
+        activeTab: 'active',
+        pendingDelete: null, // { timerId, taskIds }
+        clearDoneArmUntil: 0,
+        clearAiSwarmArmUntil: 0,
+        toastTimerId: null,
+        cacheWarningShown: false,
+        swarmAutoFollow: true,
+        endpointPreference: {
+          tasks: null,
+          upload: null,
+          swarm: null
+        },
+        scrollMemory: {
+          active: 0,
+          completed: 0,
+          swarm: 0
+        },
+        searchQuery: '',
+        sortMode: 'newest',
+        revokeReviewDialog: null
+      };
+
+      const ui = {
+        input: document.getElementById('mainInput'),
+        addBtn: document.getElementById('addBtn'),
+        backupBtn: document.getElementById('backupBtn'),
+        restoreBtn: document.getElementById('restoreBtn'),
+        saveBadge: document.getElementById('saveBadge'),
+        activeList: document.getElementById('activeList'),
+        doneList: document.getElementById('doneList'),
+        activePane: document.getElementById('activePane'),
+        completedPane: document.getElementById('completedPane'),
+        tabActive: document.getElementById('tabActive'),
+        tabCompleted: document.getElementById('tabCompleted'),
+        viewTitle: document.getElementById('viewTitle'),
+        empty: document.getElementById('emptyState'),
+        clearDoneBtn: document.getElementById('clearDoneBtn'),
+        clearAiSwarmBtn: document.getElementById('clearAiSwarmBtn'),
+        deleteSelectedBtn: document.getElementById('deleteSelectedBtn'),
+        newTaskToggle: document.getElementById('newTaskToggle'),
+        swarmFeed: document.getElementById('swarmFeed'),
+        swarmStatusBadge: document.getElementById('swarmStatusBadge'),
+        searchInput: document.getElementById('searchInput'),
+        restoreFileInput: document.getElementById('restoreFileInput'),
+        composerThumbs: document.getElementById('composerThumbs'),
+        resizer: document.getElementById('resizer'),
+        split: document.getElementById('splitContainer'),
+        sortSelect: document.getElementById('sortSelect')
+      };
+
+      function escapeHtml(value) {
+        return String(value || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      window.showLargeImage = (url) => {
+        const overlay = document.createElement('div');
+        overlay.className = 'img-overlay';
+        overlay.innerHTML = `<img src="${url}">`;
+        overlay.onclick = () => document.body.removeChild(overlay);
+        document.body.appendChild(overlay);
+      };
+
+      function parseMarkdownImages(text) {
+        const images = [];
+        const withoutImages = String(text || '').replace(/!\[(.*?)\]\((.*?)\)/g, (_full, alt, src) => {
+          const normalizedSrc = String(src || '').trim();
+          if (normalizedSrc) {
+            images.push({
+              alt: String(alt || '').trim(),
+              src: normalizedSrc,
+              token: _full
+            });
+          }
+          return '';
+        });
+        return {
+          images,
+          plainText: withoutImages.replace(/\n{3,}/g, '\n\n').trim()
+        };
+      }
+
+      function removeImageTokenFromText(text, token) {
+        const source = String(text || '');
+        const target = String(token || '');
+        if (!target) return source;
+        const index = source.indexOf(target);
+        if (index < 0) return source;
+        const next = `${source.slice(0, index)}${source.slice(index + target.length)}`;
+        return next.replace(/\n{3,}/g, '\n\n').replace(/^\n+/, '');
+      }
+
+      function renderTextHtml(text) {
+        if (!text) return '';
+        return escapeHtml(text).replace(/\n/g, '<br>');
+      }
+
+      function showToast(message) {
+        if (!message) return;
+        const existing = document.querySelector('.toast-banner');
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        if (state.toastTimerId) {
+          clearTimeout(state.toastTimerId);
+          state.toastTimerId = null;
+        }
+        const banner = document.createElement('div');
+        banner.className = 'toast-banner';
+        banner.textContent = String(message);
+        document.body.appendChild(banner);
+        state.toastTimerId = setTimeout(() => {
+          if (banner.parentNode) banner.parentNode.removeChild(banner);
+          state.toastTimerId = null;
+        }, 2600);
+      }
+
+      function renderComposerThumbnails() {
+        if (!ui.composerThumbs) return;
+        const parsed = parseMarkdownImages(ui.input.value || '');
+        ui.composerThumbs.innerHTML = '';
+        parsed.images.slice(0, 8).forEach((image, index) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'composer-thumbnail-wrap';
+          const img = document.createElement('img');
+          img.className = 'composer-thumbnail';
+          img.loading = 'lazy';
+          img.alt = image.alt || `attachment-${index + 1}`;
+          img.src = image.src;
+          wrap.appendChild(img);
+
+          const close = document.createElement('button');
+          close.type = 'button';
+          close.className = 'thumb-remove';
+          close.setAttribute('aria-label', 'Remove attachment');
+          close.textContent = '×';
+          close.onclick = () => {
+            ui.input.value = removeImageTokenFromText(ui.input.value, image.token);
+            autoGrowInput();
+            renderComposerThumbnails();
+          };
+          wrap.appendChild(close);
+          ui.composerThumbs.appendChild(wrap);
+        });
+      }
+
+      function setSaveBadge(status) {
+        ui.saveBadge.textContent = '● ' + status;
+        ui.saveBadge.style.color = status === 'Synced' ? 'var(--ok)' : 'var(--warn)';
+      }
+
+      function normalizeSwarmQueueDoc(doc) {
+        const source = doc && typeof doc === 'object' ? doc : {};
+        const tasks = Array.isArray(source.tasks)
+          ? source.tasks.filter((entry) => entry && typeof entry === 'object')
+          : [];
+        const agents = source.agents && typeof source.agents === 'object'
+          ? source.agents
+          : {};
+        return {
+          ...source,
+          tasks,
+          agents
+        };
+      }
+
+      function getTaskStatus(task) {
+        return String(core.normalizeTask(task).status || 'open').toLowerCase();
+      }
+
+      function normalizeCommentText(value) {
+        return String(value || '').replace(/\s+/g, ' ').trim();
+      }
+
+      function getLatestAdminReviewComment(task) {
+        if (!task || typeof task !== 'object') return '';
+        if (Array.isArray(task.reviewComments)) {
+          for (let i = task.reviewComments.length - 1; i >= 0; i -= 1) {
+            const entry = task.reviewComments[i];
+            if (!entry || typeof entry !== 'object') continue;
+            if (String(entry.event || '').toLowerCase() !== 'revoke_review') continue;
+            const message = normalizeCommentText(entry.message);
+            if (message) return message;
+          }
+        }
+        return normalizeCommentText(task.adminComment);
+      }
+
+      function appendAdminRevokeComment(task, comment, timestamp) {
+        const normalized = normalizeCommentText(comment);
+        if (!normalized) return false;
+        const comments = Array.isArray(task.reviewComments) ? [...task.reviewComments] : [];
+        comments.push({
+          actor: 'human_ui',
+          event: 'revoke_review',
+          message: normalized,
+          at: timestamp
+        });
+        task.reviewComments = comments;
+        task.adminComment = normalized;
+        task.adminCommentAt = timestamp;
+        const thread = Array.isArray(task.aiThread) ? [...task.aiThread] : [];
+        thread.push({
+          agent: 'human_ui',
+          at: timestamp,
+          message: `ADMIN_REVOKE_REVIEW_COMMENT: ${normalized}`
+        });
+        task.aiThread = thread;
+        return true;
+      }
+
+      function getStatusSortRank(task) {
+        const status = getTaskStatus(task);
+        if (status === 'open' || status === 'pending' || status === 'in_progress') return 0;
+        if (status === 'for_review') return 1;
+        if (status === 'suspended') return 2;
+        if (status === 'completed' || status === 'done') return 3;
+        return 4;
+      }
+
+      function toMillis(value) {
+        if (value && typeof value.toMillis === 'function') return value.toMillis();
+        if (value && typeof value === 'object' && Number.isFinite(value.seconds)) {
+          const nanos = Number.isFinite(value.nanoseconds) ? value.nanoseconds : 0;
+          return (value.seconds * 1000) + Math.floor(nanos / 1e6);
+        }
+        const parsed = Date.parse(String(value || ''));
+        return Number.isFinite(parsed) ? parsed : 0;
+      }
+
+      function isHumanAuthoredTask(task) {
+        if (!task || typeof task !== 'object') return false;
+        if (task.humanCreated === true) return true;
+        if (String(task.createdVia || '').toLowerCase() === 'ui') return true;
+        const creator = String(
+          task.createdBy
+          || task.creator
+          || task.author
+          || task.origin
+          || ''
+        ).toLowerCase();
+        return creator.includes('human') || creator.includes('creator');
+      }
+
+      function isLikelyAiInjectedTask(task) {
+        if (!task || typeof task !== 'object') return false;
+        if (isHumanAuthoredTask(task)) return false;
+        const text = String(task.text || '').trim();
+        if (!text) return false;
+        const hasAiContributions = Boolean(
+          task.aiContributions
+          && typeof task.aiContributions === 'object'
+          && Object.keys(task.aiContributions).length > 0
+        );
+        if (!hasAiContributions) return false;
+        return /^(?:crash-fix|quota-guard|auto-task|auto-fix|swarm-guard)-\d{6,}$/i.test(text);
+      }
+
+      function isSwarmAiCreatedTask(task) {
+        if (!task || typeof task !== 'object') return false;
+        if (isHumanAuthoredTask(task)) return false;
+
+        if (task.swarm_intel && typeof task.swarm_intel === 'object') return true;
+        if (hasAiContributions(task)) return true;
+
+        const creator = String(
+          task.createdBy
+          || task.creator
+          || task.author
+          || task.origin
+          || task.createdVia
+          || ''
+        ).toLowerCase();
+        return /\b(ai|agent|swarm|codex|antigravity|copilot|debugger)\b/.test(creator);
+      }
+
+      function hasAiContributions(task) {
+        return Boolean(
+          task
+          && typeof task === 'object'
+          && task.aiContributions
+          && typeof task.aiContributions === 'object'
+          && Object.keys(task.aiContributions).length > 0
+        );
+      }
+
+      function normalizeAgentId(value) {
+        return String(value || '').trim().toLowerCase();
+      }
+
+      function getTaskRequiredCapabilities(task) {
+        if (!task || typeof task !== 'object') return [];
+        const raw = []
+          .concat(task.requiredCapabilities || [])
+          .concat(task.capabilitiesRequired || [])
+          .concat(task.swarm_intel && task.swarm_intel.requiredCapabilities ? task.swarm_intel.requiredCapabilities : [])
+          .concat(task.runtimeRequirements && task.runtimeRequirements.capabilities ? task.runtimeRequirements.capabilities : []);
+        const normalized = raw
+          .map((entry) => String(entry || '').trim().toLowerCase())
+          .filter(Boolean);
+        return [...new Set(normalized)];
+      }
+
+      function taskRequiresRuntimeVerification(task) {
+        const capabilities = getTaskRequiredCapabilities(task);
+        if (capabilities.includes('browser_runtime') || capabilities.includes('ui_console_runtime')) return true;
+        const text = String(task && task.text ? task.text : '');
+        return /\b(runtime verification|browser|ui|console|playwright|login|sign[\s-]?in|auth|oauth|purchase|payment|checkout)\b/i.test(text);
+      }
+
+      function getRuntimeVerifierAgent(task) {
+        const runtime = task && task.runtimeRequirements && typeof task.runtimeRequirements === 'object'
+          ? task.runtimeRequirements
+          : {};
+        const swarmIntel = task && task.swarm_intel && typeof task.swarm_intel === 'object'
+          ? task.swarm_intel
+          : {};
+        const candidate = runtime.runtimeVerifierAgent
+          || task.runtimeVerifierAgent
+          || swarmIntel.runtimeVerifierAgent
+          || 'antigravity';
+        return normalizeAgentId(candidate) || 'antigravity';
+      }
+
+      function getContributionByAgent(task, agentId) {
+        if (!hasAiContributions(task)) return null;
+        const normalized = normalizeAgentId(agentId);
+        const hit = Object.entries(task.aiContributions || {})
+          .find(([id]) => normalizeAgentId(id) === normalized);
+        return hit ? hit[1] : null;
+      }
+
+      function getActiveContributorIds(task) {
+        if (!hasAiContributions(task)) return [];
+        return Object.entries(task.aiContributions || {})
+          .filter(([, value]) => String(value && value.status ? value.status : '').toLowerCase() === 'in_progress')
+          .map(([id]) => id);
+      }
+
+      function hasRuntimeVerificationEvidence(task) {
+        if (!taskRequiresRuntimeVerification(task)) return true;
+        const verifier = getRuntimeVerifierAgent(task);
+        const record = getContributionByAgent(task, verifier);
+        const runtime = record && typeof record.runtimeVerification === 'object'
+          ? record.runtimeVerification
+          : null;
+        if (!runtime || !runtime.completedAt) return false;
+        const evidence = normalizeCommentText(runtime.evidence || '');
+        if (evidence.length < 24) return false;
+        const claimedAtMs = Date.parse(String(record.claimedAt || ''));
+        const verifiedAtMs = Date.parse(String(runtime.completedAt || ''));
+        if (Number.isFinite(claimedAtMs) && Number.isFinite(verifiedAtMs) && verifiedAtMs < claimedAtMs) {
+          return false;
+        }
+        return true;
+      }
+
+      function hashText(text) {
+        const source = normalizeCommentText(text);
+        let hash = 0;
+        for (let i = 0; i < source.length; i += 1) {
+          hash = ((hash << 5) - hash) + source.charCodeAt(i);
+          hash |= 0;
+        }
+        return Math.abs(hash).toString(16);
+      }
+
+      function buildReviewValidation(task, { actor = 'human_ui', method = 'human_ui_submit_review', summary = '' } = {}) {
+        return {
+          version: '2026-02-16',
+          method,
+          taskId: String(task && task.id ? task.id : ''),
+          validatedBy: actor,
+          validatedAt: new Date().toISOString(),
+          summaryHash: hashText(summary)
+        };
+      }
+
+      function canSubmitTaskForReview(task, actor = 'human_ui') {
+        if (!hasAiContributions(task)) {
+          return { ok: true, validation: null };
+        }
+
+        const activeOthers = getActiveContributorIds(task)
+          .filter((id) => normalizeAgentId(id) !== normalizeAgentId(actor));
+        if (activeOthers.length > 0) {
+          return { ok: false, reason: `Review blocked: contributors still in progress (${activeOthers.join(', ')}).` };
+        }
+
+        if (!hasRuntimeVerificationEvidence(task)) {
+          return { ok: false, reason: `Review blocked: missing ${getRuntimeVerifierAgent(task)} runtime verification evidence.` };
+        }
+
+        return {
+          ok: true,
+          validation: buildReviewValidation(task, {
+            actor,
+            method: 'human_ui_submit_review',
+            summary: task.aiComment || task.text || ''
+          })
+        };
+      }
+
+      function isTaskDeleted(task) {
+        return Boolean(task && task.deleted === true);
+      }
+
+      function normalizeTasksForSync(tasks) {
+        const source = Array.isArray(tasks) ? tasks : [];
+        const normalized = core.sortTasksByOrder(source.map((task) => core.normalizeTask(task)))
+          .filter((task) => !isTaskDeleted(task));
+        const guarded = normalized.map((task) => {
+          const status = getTaskStatus(task);
+          if ((status === 'open' || status === 'pending' || status === 'in_progress') && isLikelyAiInjectedTask(task)) {
+            const autoValidation = buildReviewValidation(task, {
+              actor: 'system',
+              method: 'auto_placeholder_route',
+              summary: task.aiComment || task.text || ''
+            });
+            if (task.status === 'for_review') {
+              if (task.reviewValidation) return task;
+              return {
+                ...task,
+                reviewValidation: autoValidation
+              };
+            }
+            return {
+              ...task,
+              status: 'for_review',
+              completed: false,
+              aiComment: task.aiComment || 'Auto-generated AI task moved to review.',
+              reviewValidation: task.reviewValidation || autoValidation
+            };
+          }
+          return task;
+        });
+        return core.sortTasksByOrder(guarded.filter((task) => !isTaskDeleted(task)));
+      }
+
+      function buildTaskSyncSignature(tasks) {
+        return normalizeTasksForSync(tasks)
+          .map((task) => `${task.id}|${task.status}|${task.completed ? 1 : 0}|${task.deleted ? 1 : 0}|${task.updatedAt || task.createdAt || ''}|${task.order}|${task.text}`)
+          .join('::');
+      }
+
+      function mergeTasksByRecency(localTasks, remoteTasks) {
+        const local = normalizeTasksForSync(localTasks);
+        const remote = normalizeTasksForSync(remoteTasks);
+        const localMap = new Map(local.map((task) => [task.id, task]));
+        const remoteMap = new Map(remote.map((task) => [task.id, task]));
+        const merged = [];
+        const ids = new Set([...localMap.keys(), ...remoteMap.keys()]);
+
+        ids.forEach((id) => {
+          const localTask = localMap.get(id);
+          const remoteTask = remoteMap.get(id);
+          if (localTask && remoteTask) {
+            const localUpdatedAt = toMillis(localTask.updatedAt || localTask.createdAt);
+            const remoteUpdatedAt = toMillis(remoteTask.updatedAt || remoteTask.createdAt);
+            const winner = localUpdatedAt > remoteUpdatedAt ? localTask : remoteTask;
+            merged.push(winner);
+          } else if (remoteTask) {
+            merged.push(remoteTask);
+          } else if (localTask) {
+            merged.push(localTask);
+          }
+        });
+
+        return core.sortTasksByOrder(merged.filter((task) => !isTaskDeleted(task)));
+      }
+
+
+      async function fetchJsonWithFallback(urls, options = {}) {
+        const candidates = Array.isArray(urls) ? urls : [];
+        let lastError = null;
+        for (const url of candidates) {
+          try {
+            const response = await fetch(url, options);
+            if (!response.ok) {
+              lastError = new Error(`HTTP ${response.status} at ${url}`);
+              continue;
+            }
+            const data = await response.json().catch(() => ({}));
+            return { ok: true, url, data };
+          } catch (error) {
+            lastError = error;
+          }
+        }
+        return { ok: false, error: lastError };
+      }
+
+      async function uploadAttachment(dataUrl, fileName) {
+        const payload = JSON.stringify({ image: dataUrl, name: fileName || 'pasted.png' });
+        for (const url of UPLOAD_SYNC_URLS) {
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload
+            });
+            if (!response.ok) continue;
+            const result = await response.json().catch(() => ({}));
+            if (result && result.path) return result.path;
+          } catch (error) {
+            // Try the next endpoint.
+          }
+        }
+        return null;
+      }
+
+      function inferRequiredCapabilitiesFromText(text) {
+        const normalized = String(text || '').trim();
+        if (!normalized || !BROWSER_HINT_PATTERN.test(normalized)) return [];
+        return ['browser_runtime'];
+      }
+
+      function autoGrowTextarea(textarea, minHeight = 24) {
+        if (!textarea) return;
+        textarea.style.height = 'auto';
+        const nextHeight = textarea.scrollHeight || minHeight;
+        textarea.style.height = `${Math.max(minHeight, nextHeight)}px`;
+      }
+
+      function autoGrowInput() {
+        autoGrowTextarea(ui.input, 24);
+      }
+
+      function insertAtCursor(el, value) {
+        if (!el) return;
+        const start = Number.isFinite(el.selectionStart) ? el.selectionStart : el.value.length;
+        const end = Number.isFinite(el.selectionEnd) ? el.selectionEnd : el.value.length;
+        const before = el.value.slice(0, start);
+        const after = el.value.slice(end);
+        el.value = `${before}${value}${after}`;
+        const pos = start + value.length;
+        el.selectionStart = pos;
+        el.selectionEnd = pos;
+        autoGrowInput();
+        renderComposerThumbnails();
+      }
+
+      function fileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error('Failed to read pasted image.'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function appendPastedImages(payload = {}) {
+        const items = Array.isArray(payload.items) ? payload.items : [];
+        const files = Array.isArray(payload.files) ? payload.files : [];
+        const dedupe = new Set();
+        const imageFiles = [];
+
+        const pushImageFile = (file) => {
+          if (!file || !String(file.type || '').startsWith('image/')) return;
+          const key = `${file.name || 'clipboard-image'}|${file.size || 0}|${file.lastModified || 0}`;
+          if (dedupe.has(key)) return;
+          dedupe.add(key);
+          imageFiles.push(file);
+        };
+
+        items.forEach((item) => {
+          if (!item || item.kind !== 'file') return;
+          const file = item.getAsFile ? item.getAsFile() : null;
+          pushImageFile(file);
+        });
+        files.forEach((file) => pushImageFile(file));
+        if (!imageFiles.length) return false;
+
+        const urls = [];
+        for (const file of imageFiles) {
+          try {
+            const dataUrl = await fileToDataUrl(file);
+            const uploadedPath = await uploadAttachment(dataUrl, file.name || 'pasted.png');
+            if (uploadedPath) {
+              urls.push(uploadedPath);
+            } else {
+              urls.push(dataUrl); // Fallback to data URL if sync server is down
+            }
+          } catch (e) {
+            urls.push(await fileToDataUrl(file));
+          }
+        }
+        if (!urls.length) return false;
+
+        const stamp = Date.now();
+        const markdown = urls
+          .map((url, index) => `![pasted-image-${stamp}-${index + 1}](${url})`)
+          .join('\n');
+        const prefix = ui.input.value && !ui.input.value.endsWith('\n') ? '\n' : '';
+        insertAtCursor(ui.input, `${prefix}${markdown}\n`);
+        return true;
+      }
+
+      function createBackupPayload() {
+        return {
+          version: core.VIBE_TODO_CACHE_VERSION || '2026-02-14',
+          savedAt: new Date().toISOString(),
+          tasks: state.tasks
+        };
+      }
+
+      function downloadBackup() {
+        const payload = createBackupPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const link = document.createElement('a');
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+        const objectUrl = URL.createObjectURL(blob);
+        link.href = objectUrl;
+        link.download = `vibe-to-do-backup-${stamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      }
+
+      function markDeletedTaskIds(taskIds) {
+        const ids = Array.isArray(taskIds)
+          ? taskIds.filter((id) => typeof id === 'string' && id.trim().length > 0)
+          : [];
+        if (!ids.length) return;
+        const idSet = new Set(ids);
+        const nowIso = new Date().toISOString();
+        state.tasks = state.tasks.map((task) => {
+          if (!task || !idSet.has(task.id)) return task;
+          return {
+            ...task,
+            deleted: true,
+            updatedAt: nowIso
+          };
+        });
+      }
+
+      async function restoreFromFile(file) {
+        if (!file) return;
+        const raw = await file.text();
+        const parsed = JSON.parse(raw);
+        const incoming = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.tasks) ? parsed.tasks : null;
+        if (!incoming) throw new Error('Invalid backup format: expected tasks array.');
+        const previousIds = new Set(state.tasks.map((task) => task.id));
+        const nowIso = new Date().toISOString();
+        const normalized = core.sortTasksByOrder(incoming.map((task) => ({
+          ...core.normalizeTask(task),
+          updatedAt: nowIso
+        })));
+        const nextIds = new Set(normalized.map((task) => task.id));
+        markDeletedTaskIds([...previousIds].filter((id) => !nextIds.has(id)));
+        state.tasks = normalized;
+        state.selected.clear();
+        state.expanded.clear();
+        render();
+        await persist({ permanentDelete: true });
+      }
+
+      async function persist(options = {}) {
+        state.pendingPersist = true;
+        state.pendingPermanentDelete = state.pendingPermanentDelete || Boolean(options && options.permanentDelete);
+        if (state.syncWriteInFlight) return;
+
+        state.syncWriteInFlight = true;
+        try {
+          while (state.pendingPersist) {
+            const allowPermanentDelete = state.pendingPermanentDelete;
+            state.pendingPersist = false;
+            state.pendingPermanentDelete = false;
+
+            const snapshotTasks = normalizeTasksForSync(state.tasks);
+            state.tasks = snapshotTasks;
+            try {
+              core.saveTaskCache(snapshotTasks);
+            } catch (error) {
+              console.warn('[VIBE] Local cache write failed:', error);
+              if (!state.cacheWarningShown) {
+                state.cacheWarningShown = true;
+                showToast('Browser cache is full. Running without local cache backup.');
+              }
+            }
+            setSaveBadge('Saving');
+
+            const syncResult = await fetchJsonWithFallback(TASK_SYNC_URLS, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                tasks: snapshotTasks,
+                savedAt: new Date().toISOString(),
+                permanentDelete: allowPermanentDelete
+              })
+            });
+            state.syncOnline = Boolean(syncResult.ok);
+            setSaveBadge(syncResult.ok ? 'Synced' : 'Offline');
+          }
+        } finally {
+          state.syncWriteInFlight = false;
+        }
+      }
+
+      async function init() {
+        const local = core.loadTaskCache() || [];
+        state.tasks = normalizeTasksForSync(local);
+        setSaveBadge('Loading');
+        const syncResult = await fetchJsonWithFallback(TASK_SYNC_URLS);
+        if (syncResult.ok) {
+          const serverTasks = Array.isArray(syncResult.data?.tasks) ? syncResult.data.tasks : [];
+          if (serverTasks.length > 0) {
+            state.tasks = mergeTasksByRecency(state.tasks, serverTasks);
+          } else if (state.tasks.length > 0) {
+            console.log('[VIBE] Server is empty. Pushing local cache to server.');
+            await persist();
+          }
+          state.syncOnline = true;
+          setSaveBadge('Synced');
+        } else {
+          state.syncOnline = false;
+          setSaveBadge('Offline (Cache)');
+        }
+        render();
+        autoGrowInput();
+        renderComposerThumbnails();
+        await refreshSwarm();
+      }
+
+      async function refreshTasksFromServer() {
+        if (state.syncWriteInFlight) return;
+        const syncResult = await fetchJsonWithFallback(TASK_SYNC_URLS);
+        if (!syncResult.ok) {
+          state.syncOnline = false;
+          setSaveBadge('Offline (Cache)');
+          return;
+        }
+        const nextTasks = Array.isArray(syncResult.data?.tasks) ? syncResult.data.tasks : [];
+        const mergedTasks = mergeTasksByRecency(state.tasks, nextTasks);
+        state.syncOnline = true;
+        setSaveBadge('Synced');
+        const prevSig = buildTaskSyncSignature(state.tasks);
+        const nextSig = buildTaskSyncSignature(mergedTasks);
+        if (prevSig !== nextSig) {
+          state.tasks = mergedTasks;
+          render();
+        }
+      }
+
+      function cycleStatus(id, options = {}) {
+        const t = state.tasks.find(x => x.id === id);
+        if (!t) return;
+        const s = getTaskStatus(t);
+        const now = new Date().toISOString();
+
+        if (s === 'completed' || s === 'done') {
+          showToast('Task is completed. Reopen from Completed tab.');
+          return;
+        }
+
+        if (s === 'open' || s === 'pending') {
+          const submission = canSubmitTaskForReview(t, 'human_ui');
+          if (!submission.ok) {
+            showToast(submission.reason || 'Task cannot be submitted for review yet.');
+            return;
+          }
+          t.status = 'for_review';
+          t.completed = false;
+          if (submission.validation) {
+            t.reviewValidation = submission.validation;
+          }
+          t.updatedAt = now;
+          showToast('Task submitted for review.');
+          persist(); render();
+          return;
+        }
+
+        t.status = 'open';
+        t.completed = false;
+        t.updatedAt = now;
+        const addedComment = appendAdminRevokeComment(t, options.adminComment, now);
+        showToast(addedComment ? 'Task reopened with admin comment.' : 'Task reopened for work.');
+        persist(); render();
+      }
+
+      function openRevokeReviewDialog(taskId) {
+        const task = state.tasks.find((entry) => entry.id === taskId);
+        if (!task) return;
+        if (getTaskStatus(task) !== 'for_review') return;
+        state.revokeReviewDialog = {
+          taskId,
+          comment: ''
+        };
+        state.openMenuTaskId = null;
+        render();
+      }
+
+      function closeRevokeReviewDialog() {
+        if (!state.revokeReviewDialog) return;
+        state.revokeReviewDialog = null;
+        render();
+      }
+
+      function applyRevokeReview(withComment) {
+        if (!state.revokeReviewDialog) return;
+        const payload = state.revokeReviewDialog;
+        const taskId = payload.taskId;
+        const comment = withComment ? payload.comment : '';
+        state.revokeReviewDialog = null;
+        cycleStatus(taskId, { adminComment: comment });
+      }
+
+      function completeTask(id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (!t) return;
+        t.status = 'completed';
+        t.completed = true;
+        t.updatedAt = new Date().toISOString();
+        showToast('Task marked complete.');
+        persist(); render();
+      }
+
+      function requestTaskDelete(id) {
+        const task = state.tasks.find((entry) => entry.id === id);
+        if (!task) return;
+        const status = getTaskStatus(task);
+        if (status === 'completed' || status === 'done') {
+          const t = state.tasks.find(x => x.id === id);
+          if (t) {
+            t.deleted = true;
+            t.updatedAt = new Date().toISOString();
+            persist();
+          }
+          render();
+          showToast('Completed task deleted.');
+          return;
+        }
+        showUndo([id]);
+        render();
+      }
+
+      function toggleSuspended(id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (!t) return;
+        if (getTaskStatus(t) === 'suspended') {
+          t.status = t.previousStatus || 'open';
+          t.previousStatus = undefined;
+        } else {
+          t.previousStatus = getTaskStatus(t);
+          t.status = 'suspended';
+          t.completed = false;
+        }
+        t.updatedAt = new Date().toISOString();
+        showToast(t.status === 'suspended' ? 'Task switched OFF.' : 'Task switched ON.');
+        persist(); render();
+      }
+
+      function addTask() {
+        const val = ui.input.value.trim();
+        if (!val) return;
+        const now = new Date().toISOString();
+        const requiredCapabilities = inferRequiredCapabilitiesFromText(val);
+        const task = {
+          id: 't-' + Date.now(),
+          text: val,
+          status: 'open',
+          createdAt: now,
+          updatedAt: now,
+          createdBy: 'human_ui',
+          createdVia: 'ui',
+          humanCreated: true
+        };
+        if (requiredCapabilities.length > 0) {
+          task.requiredCapabilities = requiredCapabilities;
+          task.runtimeRequirements = { browserRuntime: true, capabilities: requiredCapabilities };
+        }
+        state.tasks.unshift(task);
+        ui.input.value = '';
+        autoGrowInput();
+        renderComposerThumbnails();
+        persist(); render();
+      }
+
+      function showUndo(taskIds) {
+        if (state.pendingDelete) {
+          clearTimeout(state.pendingDelete.timerId);
+          finalizeDelete();
+        }
+
+        const banner = document.createElement('div');
+        banner.className = 'undo-banner';
+        banner.innerHTML = `
+          <span>Deleted ${taskIds.length} task${taskIds.length > 1 ? 's' : ''}</span>
+          <span class="undo-btn">Undo (15s)</span>
+        `;
+        document.body.appendChild(banner);
+
+        const timerId = setTimeout(() => {
+          finalizeDelete();
+        }, 15000);
+
+        state.pendingDelete = { timerId, taskIds, banner };
+
+        banner.querySelector('.undo-btn').onclick = () => {
+          clearTimeout(state.pendingDelete.timerId);
+          const ids = new Set(state.pendingDelete.taskIds);
+          state.tasks.forEach(t => {
+            if (ids.has(t.id)) t.deleted = false;
+          });
+          state.pendingDelete = null;
+          document.body.removeChild(banner);
+          render();
+        };
+      }
+
+      async function finalizeDelete() {
+        if (!state.pendingDelete) return;
+        const idsToRemove = new Set(state.pendingDelete.taskIds);
+        const now = new Date().toISOString();
+        state.tasks.forEach(t => {
+          if (idsToRemove.has(t.id)) {
+            t.deleted = true;
+            t.updatedAt = now;
+          }
+        });
+        if (state.pendingDelete.banner && state.pendingDelete.banner.parentNode) {
+          document.body.removeChild(state.pendingDelete.banner);
+        }
+        state.pendingDelete = null;
+        await persist(); // sending as normal updates, but tasks have deleted: true
+        render();
+      }
+
+      function deleteSelected() {
+        if (!state.selected.size) return;
+
+        const taskIds = Array.from(state.selected);
+        state.selected.clear();
+        showUndo(taskIds);
+        render();
+      }
+
+      function toggleExpand(id) {
+        if (state.expanded.has(id)) state.expanded.delete(id);
+        else state.expanded.add(id);
+        render();
+      }
+
+      function removeTaskAttachment(taskId, imageToken) {
+        const task = state.tasks.find((entry) => entry.id === taskId);
+        if (!task) return;
+        const nextText = removeImageTokenFromText(task.text, imageToken);
+        if (nextText === String(task.text || '')) return;
+        task.text = nextText;
+        task.updatedAt = new Date().toISOString();
+        persist();
+        render();
+      }
+
+      function startEditTask(taskId) {
+        const task = state.tasks.find((entry) => entry.id === taskId);
+        if (!task) return;
+        state.editingTaskId = taskId;
+        state.editDraft = String(task.text || '');
+        state.openMenuTaskId = null;
+        render();
+      }
+
+      function cancelEditTask() {
+        state.editingTaskId = null;
+        state.editDraft = '';
+        render();
+      }
+
+      async function saveEditTask(taskId) {
+        const task = state.tasks.find((entry) => entry.id === taskId);
+        if (!task) return;
+        const nextText = String(state.editDraft || '').trim();
+        if (!nextText) {
+          showToast('Task text cannot be empty.');
+          return;
+        }
+        task.text = nextText;
+        task.updatedAt = new Date().toISOString();
+        state.editingTaskId = null;
+        state.editDraft = '';
+        await persist();
+        render();
+      }
+
+      function createTaskCard(task) {
+        const card = document.createElement('div');
+        const status = getTaskStatus(task);
+        const date = new Date(task.updatedAt || task.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const parsed = parseMarkdownImages(task.text || '');
+        const textHtml = renderTextHtml(parsed.plainText);
+        const canTogglePower = status !== 'completed' && status !== 'done';
+        const isTaskOff = status === 'suspended';
+        const powerClass = isTaskOff ? 'off' : 'on';
+        const powerLabel = isTaskOff ? 'OFF' : 'ON';
+
+        const isExpanded = state.expanded.has(task.id);
+        const isEditing = state.editingTaskId === task.id;
+        const adminReviewComment = getLatestAdminReviewComment(task);
+        const taskInfoHtml = isEditing
+          ? `
+            <div class="task-editor">
+              <textarea class="task-edit-input">${escapeHtml(state.editDraft || task.text || '')}</textarea>
+              <div class="task-edit-actions">
+                <button type="button" class="task-edit-btn save">Save</button>
+                <button type="button" class="task-edit-btn">Cancel</button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="task-text-preview">${textHtml || '<span style="color: var(--muted);">(image attachment)</span>'}</div>
+            ${task.aiComment ? `<div class="task-note ai-note">AI NOTE: ${escapeHtml(task.aiComment)}</div>` : ''}
+            ${adminReviewComment ? `<div class="task-note admin-note">ADMIN NOTE: ${escapeHtml(adminReviewComment)}</div>` : ''}
+          `;
+        card.className = `task-row ${state.selected.has(task.id) ? 'selected' : ''} ${status === 'completed' ? 'done' : ''} ${isExpanded ? 'expanded' : ''} ${status === 'for_review' ? 'for-review' : ''} ${state.openMenuTaskId === task.id ? 'menu-open' : ''}`;
+        card.innerHTML = `
+          <div class="checkbox" style="margin-top: 4px;">
+            ${state.selected.has(task.id) ? `
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            ` : ''}
+          </div>
+          <div class="task-info">
+            ${taskInfoHtml}
+          </div>
+          <div class="task-status-tag tag-${status.replace('for_', '')}">${status.replace('_', ' ')}</div>
+          <div class="task-meta">
+            <div class="time-remaining">${date}</div>
+            <button type="button" class="task-power-toggle ${powerClass}" ${canTogglePower ? '' : 'disabled'}>${powerLabel}</button>
+          </div>
+          <div class="menu-btn" style="margin-top: 4px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="1.5"></circle>
+              <circle cx="12" cy="5" r="1.5"></circle>
+              <circle cx="12" cy="19" r="1.5"></circle>
+            </svg>
+          </div>
+        `;
+
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        let swipeDx = 0;
+        let swipePointerId = null;
+        let swipeTracking = false;
+        let swipeTriggered = false;
+        let suppressClickUntil = 0;
+        const SWIPE_LOCK_PX = 12;
+
+        const isSwipeEligibleTarget = (target) => !target.closest('.menu-btn')
+          && !target.closest('.checkbox')
+          && !target.closest('.task-menu-panel')
+          && !target.closest('.task-edit-actions')
+          && !target.closest('.task-edit-input')
+          && !target.closest('.task-power-toggle')
+          && !target.closest('.task-thumbnail')
+          && !target.closest('.thumb-remove');
+
+        const resetSwipeVisual = () => {
+          card.classList.remove('swiping', 'swipe-left-ready', 'swipe-right-ready');
+          card.style.transform = '';
+          swipeDx = 0;
+        };
+
+        const runSwipeAction = async (deltaX) => {
+          if (deltaX <= -SWIPE_TRIGGER_PX) {
+            requestTaskDelete(task.id);
+            return;
+          }
+          if (deltaX >= SWIPE_TRIGGER_PX) {
+            if (status === 'completed' || status === 'done') {
+              showToast('Task is already completed.');
+              return;
+            }
+            completeTask(task.id);
+          }
+        };
+
+        card.addEventListener('pointerdown', (event) => {
+          if (isEditing) return;
+          if (event.pointerType === 'mouse' && event.button !== 0) return;
+          if (!isSwipeEligibleTarget(event.target)) return;
+          swipeTracking = true;
+          swipeTriggered = false;
+          swipeStartX = event.clientX;
+          swipeStartY = event.clientY;
+          swipeDx = 0;
+          swipePointerId = event.pointerId;
+          if (card.setPointerCapture) {
+            try { card.setPointerCapture(event.pointerId); } catch (_) { }
+          }
+        });
+
+        card.addEventListener('pointermove', (event) => {
+          if (!swipeTracking || event.pointerId !== swipePointerId) return;
+          const deltaX = event.clientX - swipeStartX;
+          const deltaY = event.clientY - swipeStartY;
+          if (Math.abs(deltaY) > SWIPE_CANCEL_VERTICAL_PX && Math.abs(deltaY) > Math.abs(deltaX)) {
+            swipeTracking = false;
+            swipeTriggered = false;
+            resetSwipeVisual();
+            return;
+          }
+          if (Math.abs(deltaX) < SWIPE_LOCK_PX) return;
+          swipeTriggered = true;
+          swipeDx = deltaX;
+          const clamped = Math.max(-SWIPE_MAX_TRANSLATE_PX, Math.min(SWIPE_MAX_TRANSLATE_PX, deltaX));
+          card.classList.add('swiping');
+          card.classList.toggle('swipe-left-ready', deltaX <= -SWIPE_TRIGGER_PX);
+          card.classList.toggle('swipe-right-ready', deltaX >= SWIPE_TRIGGER_PX);
+          card.style.transform = `translateX(${clamped}px)`;
+          event.preventDefault();
+        });
+
+        card.addEventListener('pointerup', async (event) => {
+          if (event.pointerId !== swipePointerId) return;
+          if (card.releasePointerCapture) {
+            try { card.releasePointerCapture(event.pointerId); } catch (_) { }
+          }
+          const deltaX = swipeDx;
+          const shouldRunAction = swipeTriggered;
+          swipeTracking = false;
+          swipeTriggered = false;
+          swipePointerId = null;
+          resetSwipeVisual();
+          if (!shouldRunAction) return;
+          suppressClickUntil = Date.now() + 350;
+          await runSwipeAction(deltaX);
+        });
+
+        card.addEventListener('pointercancel', () => {
+          swipeTracking = false;
+          swipeTriggered = false;
+          swipePointerId = null;
+          resetSwipeVisual();
+        });
+
+        if (!isEditing && parsed.images.length > 0) {
+          const info = card.querySelector('.task-info');
+          const strip = document.createElement('div');
+          strip.className = 'task-thumbnails';
+          parsed.images.slice(0, isExpanded ? 12 : 4).forEach((image, index) => {
+            const wrap = document.createElement('div');
+            wrap.className = 'task-thumbnail-wrap';
+            const thumb = document.createElement('img');
+            thumb.className = 'task-thumbnail';
+            thumb.loading = 'lazy';
+            thumb.src = image.src;
+            thumb.alt = image.alt || `attachment-${index + 1}`;
+            thumb.onclick = (e) => {
+              e.stopPropagation();
+              window.showLargeImage(image.src);
+            };
+            wrap.appendChild(thumb);
+
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'thumb-remove';
+            close.setAttribute('aria-label', 'Remove attachment');
+            close.textContent = '×';
+            close.onclick = (event) => {
+              event.stopPropagation();
+              removeTaskAttachment(task.id, image.token);
+            };
+            wrap.appendChild(close);
+            strip.appendChild(wrap);
+          });
+          info.appendChild(strip);
+        }
+
+        card.onclick = (e) => {
+          if (isEditing) return;
+          if (Date.now() < suppressClickUntil) return;
+          if (e.target.closest('.menu-btn') || e.target.closest('.checkbox') || e.target.closest('.task-menu-panel') || e.target.closest('.task-edit-actions') || e.target.closest('.task-edit-input') || e.target.closest('.task-power-toggle')) return;
+          toggleExpand(task.id);
+        };
+
+        const checkbox = card.querySelector('.checkbox');
+        checkbox.onclick = (e) => {
+          e.stopPropagation();
+          if (isEditing) return;
+          if (state.selected.has(task.id)) state.selected.delete(task.id);
+          else state.selected.add(task.id);
+          render();
+        };
+
+        const menuBtn = card.querySelector('.menu-btn');
+        const actions = [
+          { label: 'Edit Task', hide: status === 'completed' || status === 'done', fn: () => startEditTask(task.id) },
+          { label: 'Submit Review', hide: status === 'for_review', fn: () => cycleStatus(task.id) },
+          { label: 'Revoke Review', hide: status !== 'for_review', fn: () => openRevokeReviewDialog(task.id) },
+          { label: 'Complete Task', hide: status === 'completed', fn: () => completeTask(task.id) },
+          { label: 'Suspend Task', hide: status === 'suspended', fn: () => toggleSuspended(task.id) },
+          { label: 'Resume Task', hide: status !== 'suspended', fn: () => toggleSuspended(task.id) },
+          {
+            label: 'Delete Task',
+            danger: true,
+            fn: () => {
+              requestTaskDelete(task.id);
+            }
+          }
+        ];
+
+        const panel = document.createElement('div');
+        panel.className = `task-menu-panel ${state.openMenuTaskId === task.id ? 'open' : ''}`;
+        actions.filter(a => !a.hide).forEach((action) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = `task-menu-action ${action.danger ? 'danger' : ''}`;
+          button.textContent = action.label;
+          button.onclick = (event) => {
+            event.stopPropagation();
+            state.openMenuTaskId = null;
+            action.fn();
+          };
+          panel.appendChild(button);
+        });
+        card.appendChild(panel);
+
+        menuBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (isEditing) return;
+          state.openMenuTaskId = state.openMenuTaskId === task.id ? null : task.id;
+          render();
+        };
+
+        const powerToggleBtn = card.querySelector('.task-power-toggle');
+        if (powerToggleBtn) {
+          powerToggleBtn.onclick = (event) => {
+            event.stopPropagation();
+            if (!canTogglePower) return;
+            toggleSuspended(task.id);
+          };
+        }
+
+        if (isEditing) {
+          const editInput = card.querySelector('.task-edit-input');
+          const saveBtn = card.querySelector('.task-edit-btn.save');
+          const cancelBtn = card.querySelector('.task-edit-actions .task-edit-btn:not(.save)');
+          if (editInput) {
+            editInput.oninput = () => {
+              state.editDraft = editInput.value;
+              autoGrowTextarea(editInput, 92);
+            };
+            setTimeout(() => {
+              autoGrowTextarea(editInput, 92);
+              editInput.focus();
+              const pos = editInput.value.length;
+              editInput.setSelectionRange(pos, pos);
+            }, 0);
+          }
+          if (saveBtn) {
+            saveBtn.onclick = async (event) => {
+              event.stopPropagation();
+              await saveEditTask(task.id);
+            };
+          }
+          if (cancelBtn) {
+            cancelBtn.onclick = (event) => {
+              event.stopPropagation();
+              cancelEditTask();
+            };
+          }
+        }
+
+        return card;
+      }
+
+      function getTaskSignals() {
+        const signals = [];
+        state.tasks.forEach(task => {
+          const contributions = task && typeof task.aiContributions === 'object' ? task.aiContributions : {};
+          Object.entries(contributions).forEach(([agentId, entry]) => {
+            const status = String(entry?.status || '').toLowerCase();
+            if (status !== 'in_progress') return;
+            const text = String(task.text || '(untitled)').replace(/\s+/g, ' ').trim();
+            const title = text.length > 110 ? `${text.slice(0, 110)}...` : text;
+            signals.push({
+              title,
+              assignedAgent: agentId,
+              signalType: 'task',
+              event: 'in_progress',
+              updatedAt: entry?.updatedAt || task.updatedAt || task.createdAt || null
+            });
+          });
+        });
+        return signals;
+      }
+
+      function isHumanActorId(value) {
+        const normalized = String(value || '').trim().toLowerCase();
+        if (!normalized) return false;
+        return normalized.startsWith('human')
+          || normalized.includes('human_ui')
+          || normalized.includes('admin')
+          || normalized.includes('creator')
+          || normalized.includes('vinay')
+          || normalized.includes('user');
+      }
+
+      function summarizeSwarmMessage(message, maxChars = 220) {
+        const compact = String(message || '').replace(/\s+/g, ' ').trim();
+        if (!compact) return '';
+        if (compact.length <= maxChars) return compact;
+        return `${compact.slice(0, maxChars)}...`;
+      }
+
+      function getCommunicationSignals() {
+        const signals = [];
+        state.tasks.forEach((task) => {
+          const thread = Array.isArray(task?.aiThread) ? task.aiThread : [];
+          thread.forEach((entry) => {
+            const author = String(entry?.from || entry?.agent || '').trim();
+            if (!author || isHumanActorId(author)) return;
+            const message = summarizeSwarmMessage(entry?.message);
+            if (!message) return;
+            signals.push({
+              title: message,
+              detail: task?.id ? `Task: ${task.id}` : '',
+              assignedAgent: author,
+              signalType: 'chat',
+              event: String(entry?.event || entry?.type || 'message').toLowerCase(),
+              updatedAt: entry?.createdAt || entry?.at || entry?.timestamp || task?.updatedAt || task?.createdAt || null
+            });
+          });
+        });
+        return signals;
+      }
+
+      function hasAiCommunicationSignals(tasks = []) {
+        return tasks.some((task) => {
+          const thread = Array.isArray(task?.aiThread) ? task.aiThread : [];
+          return thread.some((entry) => {
+            const author = String(entry?.from || entry?.agent || '').trim();
+            const message = String(entry?.message || '').trim();
+            return Boolean(author) && Boolean(message) && !isHumanActorId(author);
+          });
+        });
+      }
+
+      function isAgentPresenceFresh(entry = {}) {
+        if (!entry || entry.online === false) return false;
+        const now = Date.now();
+        const lastSeen = toMillis(entry.lastSeenAt || entry.updatedAt || entry.joinedAt);
+        if (!lastSeen) return true;
+        const ttlSeconds = Number(entry.ttlSeconds);
+        const ttlMs = Number.isFinite(ttlSeconds) && ttlSeconds > 0 ? ttlSeconds * 1000 : 900000;
+        return (now - lastSeen) <= ttlMs;
+      }
+
+      function getPresenceSignals() {
+        const registry = state.swarmQueueDoc && typeof state.swarmQueueDoc === 'object' && state.swarmQueueDoc.agents
+          ? state.swarmQueueDoc.agents
+          : {};
+        const signals = [];
+        const activeWorkersByAgent = {};
+
+        state.tasks.forEach((task) => {
+          const contributions = task && typeof task.aiContributions === 'object' ? task.aiContributions : {};
+          Object.entries(contributions).forEach(([agentId, entry]) => {
+            const status = String(entry?.status || '').toLowerCase();
+            if (status !== 'in_progress') return;
+            activeWorkersByAgent[agentId] = (activeWorkersByAgent[agentId] || 0) + 1;
+          });
+        });
+
+        Object.entries(registry).forEach(([agentId, entry]) => {
+          if (!entry || entry.online === false) return;
+          const fresh = isAgentPresenceFresh(entry);
+          const lastSeenTs = toMillis(entry.lastSeenAt || entry.updatedAt || entry.joinedAt);
+          const ageMinutes = lastSeenTs > 0 ? Math.max(0, Math.floor((Date.now() - lastSeenTs) / 60000)) : null;
+          const freshnessSuffix = fresh
+            ? ''
+            : (ageMinutes === null ? ' (heartbeat stale)' : ` (heartbeat stale ${ageMinutes}m)`);
+          const declaredRaw = Number(entry && (entry.activeWorkerCount ?? entry.workerCount ?? 1));
+          const declaredCount = Number.isFinite(declaredRaw) && declaredRaw > 0 ? Math.max(1, Math.floor(declaredRaw)) : 1;
+          const activeCountRaw = Number(activeWorkersByAgent[agentId] || 0);
+          const activeCount = Number.isFinite(activeCountRaw) && activeCountRaw > 0 ? Math.max(1, Math.floor(activeCountRaw)) : 0;
+          const workerCount = Math.max(declaredCount, activeCount || 1);
+          for (let i = 0; i < workerCount; i += 1) {
+            const instanceLabel = workerCount > 1 ? `${agentId} #${i + 1}` : agentId;
+            signals.push({
+              title: fresh
+                ? `Agent online: ${instanceLabel}`
+                : `Agent stale: ${instanceLabel}${freshnessSuffix}`,
+              assignedAgent: instanceLabel,
+              signalType: 'agent',
+              event: fresh ? 'online' : 'stale',
+              updatedAt: entry && (entry.lastSeenAt || entry.updatedAt || null)
+            });
+          }
+        });
+
+        Object.entries(activeWorkersByAgent).forEach(([agentId, workerCountRaw]) => {
+          if (registry && Object.prototype.hasOwnProperty.call(registry, agentId)) return;
+          const workerCount = Number.isFinite(workerCountRaw) && workerCountRaw > 0 ? Math.max(1, Math.floor(workerCountRaw)) : 1;
+          for (let i = 0; i < workerCount; i += 1) {
+            const instanceLabel = workerCount > 1 ? `${agentId} #${i + 1}` : agentId;
+            signals.push({
+              title: `Agent active via tasks: ${instanceLabel}`,
+              assignedAgent: instanceLabel,
+              signalType: 'agent',
+              event: 'task_active',
+              updatedAt: null
+            });
+          }
+        });
+
+        return signals;
+      }
+
+      function getContributionPresenceSignals() {
+        const latestByAgent = new Map();
+        state.tasks.forEach((task) => {
+          const contributions = task && typeof task.aiContributions === 'object' ? task.aiContributions : {};
+          Object.entries(contributions).forEach(([agentId, entry]) => {
+            const normalizedAgentId = String(agentId || '').trim();
+            if (!normalizedAgentId) return;
+            const updatedAt = entry?.updatedAt || entry?.claimedAt || task.updatedAt || task.createdAt || null;
+            const ts = toMillis(updatedAt);
+            const previous = latestByAgent.get(normalizedAgentId);
+            if (!previous || ts >= previous.ts) {
+              latestByAgent.set(normalizedAgentId, {
+                ts,
+                updatedAt,
+                status: String(entry?.status || 'seen').toLowerCase()
+              });
+            }
+          });
+        });
+
+        return Array.from(latestByAgent.entries()).map(([agentId, meta]) => ({
+          title: `Agent seen: ${agentId}`,
+          assignedAgent: agentId,
+          signalType: 'agent',
+          event: meta.status || 'seen',
+          updatedAt: meta.updatedAt || null
+        }));
+      }
+
+      function mergeAgentSignals(signals = []) {
+        const deduped = new Map();
+        signals.forEach((signal) => {
+          const agentId = String(signal?.assignedAgent || '').trim();
+          if (!agentId) return;
+          const key = agentId.toLowerCase();
+          const previous = deduped.get(key);
+          const prevTs = toMillis(previous?.updatedAt);
+          const nextTs = toMillis(signal?.updatedAt);
+          if (!previous || nextTs >= prevTs) {
+            deduped.set(key, signal);
+          }
+        });
+        return Array.from(deduped.values());
+      }
+
+      function hasFreshAgentPresence(registry = {}) {
+        return Object.values(registry || {}).some((entry) => isAgentPresenceFresh(entry));
+      }
+
+      function hasInProgressTaskContributions(tasks = []) {
+        return tasks.some((task) => {
+          const contributions = task && typeof task.aiContributions === 'object' ? task.aiContributions : {};
+          return Object.values(contributions).some((entry) => String(entry?.status || '').toLowerCase() === 'in_progress');
+        });
+      }
+
+      function renderSwarm() {
+        state.swarmQueueDoc = normalizeSwarmQueueDoc(state.swarmQueueDoc);
+        const queueItems = state.swarmQueueDoc.tasks;
+        const communicationSignals = getCommunicationSignals();
+        const taskSignals = getTaskSignals();
+        const presenceSignals = getPresenceSignals();
+        const contributionPresenceSignals = getContributionPresenceSignals();
+        const mergedAgentSignals = mergeAgentSignals([...presenceSignals, ...contributionPresenceSignals]);
+        const prevSwarmTop = ui.swarmFeed.scrollTop;
+        const prevSwarmHeight = ui.swarmFeed.scrollHeight;
+        const swarmViewportHeight = ui.swarmFeed.clientHeight || 0;
+        const gapFromBottom = Math.max(0, prevSwarmHeight - (prevSwarmTop + swarmViewportHeight));
+        const wasNearBottom = gapFromBottom <= 24;
+        const fallbackSignals = [...queueItems, ...mergedAgentSignals, ...taskSignals];
+        const feedItems = communicationSignals.length > 0 ? communicationSignals : fallbackSignals;
+        const items = feedItems.sort((a, b) => {
+          const aTs = Date.parse(a?.updatedAt || 0) || 0;
+          const bTs = Date.parse(b?.updatedAt || 0) || 0;
+          return bTs - aTs;
+        });
+        ui.swarmFeed.innerHTML = items.length ? '' : '<div class="empty">No AI communication yet.</div>';
+        items.forEach(t => {
+          const signalType = t.signalType || (t.id ? 'queue' : 'signal');
+          const signalTypeLabel = signalType.toUpperCase();
+          const eventLabel = String(t.event || t.status || 'active').toLowerCase();
+          const title = escapeHtml(t.title || t.taskText || '(untitled)');
+          const assignedAgent = escapeHtml(t.assignedAgent || 'Swarm');
+          const detail = String(t.detail || '').trim();
+          const detailMarkup = detail
+            ? `<div style="font-size: 10px; color: var(--muted); margin-bottom: 4px;">${escapeHtml(detail)}</div>`
+            : '';
+          const div = document.createElement('div');
+          div.className = 'swarm-card';
+          div.style = 'background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 13px;';
+          div.innerHTML = `
+            <div style="font-weight: 700; color: var(--muted); font-size: 10px; margin-bottom: 4px;">${escapeHtml(signalTypeLabel)}</div>
+            <div style="font-weight: 600; margin-bottom: 4px;">${title}</div>
+            ${detailMarkup}
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="color: var(--accent); font-weight: 700; font-size: 11px;">${assignedAgent}</span>
+              <span style="font-size: 10px; color: var(--muted); text-transform: uppercase;">${escapeHtml(eventLabel)}</span>
+            </div>
+          `;
+          ui.swarmFeed.appendChild(div);
+        });
+        if (!items.length) {
+          state.swarmAutoFollow = true;
+          state.scrollMemory.swarm = 0;
+          return;
+        }
+        if (state.swarmAutoFollow || wasNearBottom) {
+          ui.swarmFeed.scrollTop = ui.swarmFeed.scrollHeight;
+          state.swarmAutoFollow = true;
+        } else {
+          ui.swarmFeed.scrollTop = prevSwarmTop;
+        }
+        state.scrollMemory.swarm = ui.swarmFeed.scrollTop;
+      }
+
+      async function refreshSwarm() {
+        for (const url of SWARM_SYNC_URLS) {
+          try {
+            const r = await fetch(url);
+            if (r.ok) {
+              const payload = await r.json().catch(() => ({}));
+              state.swarmQueueDoc = normalizeSwarmQueueDoc(payload);
+              const registry = state.swarmQueueDoc && typeof state.swarmQueueDoc === 'object' && state.swarmQueueDoc.agents
+                ? state.swarmQueueDoc.agents
+                : {};
+              const hasCommunication = hasAiCommunicationSignals(state.tasks);
+              const hasFreshAgents = hasFreshAgentPresence(registry);
+              const hasQueueTasks = Array.isArray(state.swarmQueueDoc.tasks) && state.swarmQueueDoc.tasks.length > 0;
+              const hasActiveContrib = hasInProgressTaskContributions(state.tasks);
+              if (hasCommunication || hasFreshAgents || hasQueueTasks || hasActiveContrib) {
+                ui.swarmStatusBadge.textContent = 'Active';
+                ui.swarmStatusBadge.className = 'status-pill review';
+              } else {
+                ui.swarmStatusBadge.textContent = 'Stale';
+                ui.swarmStatusBadge.className = 'status-pill pending';
+              }
+              renderSwarm(); return;
+            }
+          } catch (e) { }
+        }
+        ui.swarmStatusBadge.textContent = 'Disconnected';
+        ui.swarmStatusBadge.className = 'status-pill pending';
+        renderSwarm();
+      }
+
+      function render() {
+        state.isRendering = true;
+        try {
+          const activeScrollTop = ui.activePane ? (state.scrollMemory.active || ui.activePane.scrollTop || 0) : 0;
+          const completedScrollTop = ui.completedPane ? (state.scrollMemory.completed || ui.completedPane.scrollTop || 0) : 0;
+          ui.activeList.innerHTML = '';
+          ui.doneList.innerHTML = '';
+          if (state.openMenuTaskId && !state.tasks.some((task) => task.id === state.openMenuTaskId)) {
+            state.openMenuTaskId = null;
+          }
+          if (state.editingTaskId && !state.tasks.some((task) => task.id === state.editingTaskId)) {
+            state.editingTaskId = null;
+            state.editDraft = '';
+          }
+          const pendingDeleteIds = state.pendingDelete ? new Set(state.pendingDelete.taskIds) : new Set();
+          const query = String(state.searchQuery || '').trim().toLowerCase();
+          const visibleTasks = query
+            ? state.tasks.filter((task) => {
+              const haystack = [
+                task.id,
+                task.text,
+                task.aiComment,
+                task.adminComment,
+                getLatestAdminReviewComment(task),
+                task.taskLane,
+                getTaskStatus(task)
+              ]
+                .map((entry) => String(entry || '').toLowerCase())
+                .join(' ');
+              return haystack.includes(query);
+            })
+            : state.tasks;
+
+          const sortedTasks = [...visibleTasks].sort((a, b) => {
+            if (state.sortMode === 'newest') return toMillis(b.createdAt) - toMillis(a.createdAt);
+            if (state.sortMode === 'oldest') return toMillis(a.createdAt) - toMillis(b.createdAt);
+            if (state.sortMode === 'alphabetical') return (a.text || '').trim().localeCompare((b.text || '').trim());
+            if (state.sortMode === 'status') {
+              const byStatus = getStatusSortRank(a) - getStatusSortRank(b);
+              if (byStatus !== 0) return byStatus;
+              return (a.text || '').trim().localeCompare((b.text || '').trim());
+            }
+            if (state.sortMode === 'status_newest') {
+              const byStatus = getStatusSortRank(a) - getStatusSortRank(b);
+              if (byStatus !== 0) return byStatus;
+              return toMillis(b.createdAt) - toMillis(a.createdAt);
+            }
+            return 0;
+          });
+
+          sortedTasks.forEach(t => {
+            if (pendingDeleteIds.has(t.id) || t.deleted === true) return;
+            const s = getTaskStatus(t);
+            if (s === 'completed' || s === 'done') ui.doneList.appendChild(createTaskCard(t));
+            else ui.activeList.appendChild(createTaskCard(t));
+          });
+          ui.empty.style.display = visibleTasks.length ? 'none' : 'block';
+          ui.deleteSelectedBtn.style.display = state.selected.size > 0 ? 'block' : 'none';
+          if (ui.activePane) {
+            ui.activePane.scrollTop = activeScrollTop;
+            state.scrollMemory.active = ui.activePane.scrollTop;
+          }
+          if (ui.completedPane) {
+            ui.completedPane.scrollTop = completedScrollTop;
+            state.scrollMemory.completed = ui.completedPane.scrollTop;
+          }
+          renderRevokeReviewDialog();
+        } finally {
+          state.isRendering = false;
+        }
+      }
+
+      function renderRevokeReviewDialog() {
+        const existing = document.getElementById('reviewRevokeOverlay');
+        if (existing && existing.parentNode) {
+          existing.parentNode.removeChild(existing);
+        }
+        if (!state.revokeReviewDialog) return;
+        const { taskId, comment } = state.revokeReviewDialog;
+        const task = state.tasks.find((entry) => entry.id === taskId);
+        if (!task) {
+          state.revokeReviewDialog = null;
+          return;
+        }
+        const overlay = document.createElement('div');
+        overlay.className = 'review-revoke-overlay';
+        overlay.id = 'reviewRevokeOverlay';
+        const taskText = String(task.text || '').replace(/\s+/g, ' ').trim();
+        const shortText = taskText.length > 140 ? `${taskText.slice(0, 140)}...` : taskText;
+        overlay.innerHTML = `
+          <div class="review-revoke-modal" role="dialog" aria-modal="true" aria-labelledby="revokeReviewTitle">
+            <h3 id="revokeReviewTitle">Revoke Review</h3>
+            <p>Optional admin comment for AI context before reopening this task.</p>
+            <p><strong>Task:</strong> ${escapeHtml(shortText || task.id)}</p>
+            <textarea id="revokeReviewCommentInput" placeholder="Optional comment for AI (for example: what failed during verification).">${escapeHtml(comment || '')}</textarea>
+            <div class="review-revoke-actions">
+              <button type="button" class="review-revoke-btn" id="revokeReviewCancelBtn">Cancel</button>
+              <button type="button" class="review-revoke-btn" id="revokeReviewNoCommentBtn">Reopen Without Comment</button>
+              <button type="button" class="review-revoke-btn primary" id="revokeReviewWithCommentBtn">Reopen With Comment</button>
+            </div>
+          </div>
+        `;
+
+        overlay.addEventListener('click', (event) => {
+          if (event.target === overlay) {
+            closeRevokeReviewDialog();
+          }
+        });
+
+        document.body.appendChild(overlay);
+
+        const input = document.getElementById('revokeReviewCommentInput');
+        if (input) {
+          input.addEventListener('input', () => {
+            if (!state.revokeReviewDialog) return;
+            state.revokeReviewDialog.comment = input.value;
+          });
+          setTimeout(() => {
+            input.focus();
+            const end = input.value.length;
+            input.setSelectionRange(end, end);
+          }, 0);
+        }
+
+        const cancelBtn = document.getElementById('revokeReviewCancelBtn');
+        const noCommentBtn = document.getElementById('revokeReviewNoCommentBtn');
+        const withCommentBtn = document.getElementById('revokeReviewWithCommentBtn');
+
+        if (cancelBtn) cancelBtn.onclick = closeRevokeReviewDialog;
+        if (noCommentBtn) noCommentBtn.onclick = () => applyRevokeReview(false);
+        if (withCommentBtn) withCommentBtn.onclick = () => applyRevokeReview(true);
+      }
+
+      ui.addBtn.onclick = addTask;
+      ui.deleteSelectedBtn.onclick = deleteSelected;
+      ui.backupBtn.onclick = () => downloadBackup();
+      ui.restoreBtn.onclick = () => ui.restoreFileInput.click();
+      ui.clearAiSwarmBtn.onclick = async () => {
+        const aiTaskIds = state.tasks
+          .filter((task) => isSwarmAiCreatedTask(task))
+          .map((task) => task.id);
+        if (!aiTaskIds.length) {
+          showToast('No AI-created swarm tasks to clear.');
+          return;
+        }
+
+        const now = Date.now();
+        if (now > state.clearAiSwarmArmUntil) {
+          state.clearAiSwarmArmUntil = now + 4000;
+          const count = aiTaskIds.length;
+          showToast(`Press Clear AI Tasks again within 4s to confirm (${count} task${count === 1 ? '' : 's'}).`);
+          return;
+        }
+
+        state.clearAiSwarmArmUntil = 0;
+        const aiIdSet = new Set(aiTaskIds);
+        markDeletedTaskIds(aiTaskIds);
+        state.tasks = state.tasks.filter((task) => !aiIdSet.has(task.id));
+        await persist({ permanentDelete: true });
+        render();
+        showToast(`Removed ${aiTaskIds.length} AI swarm task${aiTaskIds.length === 1 ? '' : 's'}.`);
+      };
+      ui.clearDoneBtn.onclick = async () => {
+        const now = Date.now();
+        if (now > state.clearDoneArmUntil) {
+          state.clearDoneArmUntil = now + 4000;
+          showToast('Press Clear All again within 4s to confirm.');
+          return;
+        }
+        state.clearDoneArmUntil = 0;
+        const removedIds = state.tasks
+          .filter((task) => {
+            const s = getTaskStatus(task);
+            return task.deleted === true || s === 'completed' || s === 'done';
+          })
+          .map((task) => task.id);
+        if (!removedIds.length) {
+          showToast('No completed or deleted tasks to clear.');
+          return;
+        }
+        const removedSet = new Set(removedIds);
+        state.tasks = state.tasks.filter((task) => !removedSet.has(task.id));
+        await persist({ permanentDelete: true });
+        render();
+        showToast(`Permanently deleted ${removedIds.length} task${removedIds.length === 1 ? '' : 's'}.`);
+      };
+      ui.restoreFileInput.onchange = async (e) => {
+        const file = e.target && e.target.files ? e.target.files[0] : null;
+        if (!file) return;
+        try {
+          await restoreFromFile(file);
+        } catch (err) {
+          showToast(err.message || 'Failed to restore backup.');
+        } finally {
+          ui.restoreFileInput.value = '';
+        }
+      };
+
+      ui.input.addEventListener('input', () => {
+        autoGrowInput();
+        renderComposerThumbnails();
+      });
+      ui.input.addEventListener('paste', async (e) => {
+        const clipboardItems = Array.from(e.clipboardData?.items || []);
+        const clipboardFiles = Array.from(e.clipboardData?.files || []);
+        const hasImage = clipboardItems.some((item) => item.kind === 'file' && String(item.type || '').startsWith('image/'))
+          || clipboardFiles.some((file) => String(file.type || '').startsWith('image/'));
+        if (!hasImage) return;
+        e.preventDefault();
+        try {
+          await appendPastedImages({ items: clipboardItems, files: clipboardFiles });
+        } catch (err) {
+          showToast(err.message || 'Failed to paste image.');
+        }
+      });
+
+      ui.input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addTask(); } };
+      if (ui.searchInput) {
+        ui.searchInput.addEventListener('input', () => {
+          state.searchQuery = ui.searchInput.value || '';
+          render();
+        });
+      }
+      if (ui.sortSelect) {
+        ui.sortSelect.addEventListener('change', () => {
+          state.sortMode = ui.sortSelect.value;
+          render();
+        });
+      }
+      ui.newTaskToggle.onclick = () => {
+        state.newTaskEnabled = !state.newTaskEnabled;
+        ui.newTaskToggle.classList.toggle('active', state.newTaskEnabled);
+      };
+
+      ui.activePane.addEventListener('scroll', () => {
+        if (state.isRendering) return;
+        state.scrollMemory.active = ui.activePane.scrollTop;
+      });
+      ui.completedPane.addEventListener('scroll', () => {
+        if (state.isRendering) return;
+        state.scrollMemory.completed = ui.completedPane.scrollTop;
+      });
+      ui.swarmFeed.addEventListener('scroll', () => {
+        const maxTop = Math.max(0, ui.swarmFeed.scrollHeight - ui.swarmFeed.clientHeight);
+        const gap = Math.max(0, maxTop - ui.swarmFeed.scrollTop);
+        state.swarmAutoFollow = gap <= 24;
+        state.scrollMemory.swarm = ui.swarmFeed.scrollTop;
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!state.openMenuTaskId) return;
+        if (e.target.closest('.menu-btn') || e.target.closest('.task-menu-panel')) return;
+        state.openMenuTaskId = null;
+        render();
+      });
+
+      init();
+
+      // Divider & Navigation logic
+      let isDragging = false;
+      const swarmView = document.querySelector('.swarm-view');
+      const tasksView = document.querySelector('.tasks-view');
+
+      ui.resizer.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        document.body.style.cursor = 'col-resize';
+        document.body.style.userSelect = 'none';
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const containerRect = ui.split.getBoundingClientRect();
+        const leftWidth = e.clientX - containerRect.left;
+        const percentage = (leftWidth / containerRect.width) * 100;
+
+        if (percentage > 30 && percentage < 80) {
+          tasksView.style.flex = `0 0 ${percentage}%`;
+        }
+      });
+
+      document.addEventListener('mouseup', () => {
+        isDragging = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+      });
+
+      const switchPage = (target) => {
+        state.activeTab = target;
+        const isActive = target === 'active';
+        ui.tabActive.classList.toggle('active', isActive);
+        ui.tabCompleted.classList.toggle('active', !isActive);
+        ui.activePane.style.display = isActive ? 'flex' : 'none';
+        ui.completedPane.style.display = isActive ? 'none' : 'flex';
+        ui.viewTitle.textContent = isActive ? 'Active Tasks' : 'Completed Tasks';
+      };
+
+      ui.tabActive.onclick = () => switchPage('active');
+      ui.tabCompleted.onclick = () => switchPage('completed');
+
+      setInterval(async () => {
+        await refreshTasksFromServer();
+        await refreshSwarm();
+      }, 5000);
+    })();
+  </script>
+</body>
+
+</html>
